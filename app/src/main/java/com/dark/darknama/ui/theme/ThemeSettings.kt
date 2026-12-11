@@ -10,7 +10,13 @@ data class ThemeSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val primaryColor: Color = defaultPrimaryColor,
     val secondaryColor: Color = defaultSecondaryColor,
-    val style: VisualStyle = VisualStyle.DEFAULT
+    val style: VisualStyle = VisualStyle.LIQUID_GLASS,
+    /** 0 = no custom wallpaper; otherwise the time the wallpaper file was written (cache key). */
+    val wallpaperVersion: Long = 0L,
+    /** 0f (sharp) .. 1f (very soft) blur applied to the wallpaper behind the glass. */
+    val wallpaperBlur: Float = 0.35f,
+    /** 0f (almost solid) .. 1f (very clear) glass panels. */
+    val glassTransparency: Float = 0.5f
 )
 
 enum class ThemeMode {
@@ -18,19 +24,19 @@ enum class ThemeMode {
 }
 
 enum class VisualStyle {
-    DEFAULT, GLASS, NEON_GLASS;
+    DEFAULT, GLASS, NEON_GLASS, LIQUID_GLASS;
 
     companion object {
         fun fromStored(value: String?): VisualStyle =
-            entries.firstOrNull { it.name == value } ?: DEFAULT
+            entries.firstOrNull { it.name == value } ?: LIQUID_GLASS
     }
 }
 
-// Keep the ten positions stable; only the former sixth swatch changes hue.
+// Keep the first ten positions stable; only the former sixth swatch changes hue.
 val colorOptions = listOf(
     Color(0xFF838FDA), Color(0xFFFFD700), Color(0xFF536878), Color(0xFF26AF9C),
     Color(0xFF00D0FF), Color(0xFFFF0097), Color(0xFFFF0303), Color(0xFFB7FF03),
-    Color(0xFF4B4F56), Color(0xFF1E3A8A)
+    Color(0xFF4B4F56), Color(0xFF1E3A8A), Color(0xFFFF7A1A)
 )
 
 /** Localized, spoken and visible names in the same order as [colorOptions]. */
@@ -39,11 +45,13 @@ val colorOptionNames = listOf(
     com.dark.darknama.R.string.color_slate_gray, com.dark.darknama.R.string.color_teal,
     com.dark.darknama.R.string.color_cyan, com.dark.darknama.R.string.color_magenta,
     com.dark.darknama.R.string.color_red, com.dark.darknama.R.string.color_lime,
-    com.dark.darknama.R.string.color_graphite, com.dark.darknama.R.string.color_navy
+    com.dark.darknama.R.string.color_graphite, com.dark.darknama.R.string.color_navy,
+    com.dark.darknama.R.string.color_orange
 )
 
-val defaultPrimaryColor = colorOptions.first()
-val defaultSecondaryColor = colorOptions.first()
+// Warm orange is the signature accent of the Liquid Glass look.
+val defaultPrimaryColor = colorOptions.last()
+val defaultSecondaryColor = colorOptions.last()
 
 // Only used for migration; never offered as a palette choice again.
 private val previousSixthColor = Color(0xFFFF0084)

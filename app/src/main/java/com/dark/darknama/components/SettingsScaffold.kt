@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +55,7 @@ import androidx.navigation.NavController
 import com.dark.darknama.ui.theme.contrastingOn
 import com.dark.darknama.navigation.tvFocusItem
 import com.dark.darknama.utils.DeviceUtils
+import kotlin.math.roundToInt
 
 /**
  * Shared building blocks for the settings screens.
@@ -337,6 +340,60 @@ fun SettingsStepperRow(
                 enabled = canIncrease,
                 focusKey = focusKey?.let { "$it-increase" },
                 onClick = onIncrease
+            )
+        }
+    }
+}
+
+/**
+ * A 0..1 slider for touch screens. On TV the same value is adjusted with the focusable
+ * "−" / "+" stepper (a plain Slider is awkward with a remote), in 10% steps.
+ */
+@Composable
+fun SettingsSliderRow(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    focusKey: String? = null
+) {
+    val percent = "${(value * 100).roundToInt()}%"
+    if (DeviceUtils.isTv(LocalContext.current)) {
+        SettingsStepperRow(
+            label = label,
+            valueText = percent,
+            onDecrease = { onValueChange((((value * 10).roundToInt() - 1) / 10f).coerceIn(0f, 1f)) },
+            onIncrease = { onValueChange((((value * 10).roundToInt() + 1) / 10f).coerceIn(0f, 1f)) },
+            canDecrease = value > 0.001f,
+            canIncrease = value < 0.999f,
+            focusKey = focusKey
+        )
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = percent,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Slider(
+                value = value,
+                onValueChange = { onValueChange(it.coerceIn(0f, 1f)) },
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+                )
             )
         }
     }

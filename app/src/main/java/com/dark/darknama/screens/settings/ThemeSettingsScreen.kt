@@ -1,5 +1,9 @@
 package com.dark.darknama.screens.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,11 +36,16 @@ import com.dark.darknama.R
 import com.dark.darknama.components.SettingsColorSwatch
 import com.dark.darknama.components.SettingsOptionRow
 import com.dark.darknama.components.SettingsSectionTitle
+import com.dark.darknama.components.SettingsSliderRow
 import com.dark.darknama.components.SettingsSubPage
 import com.dark.darknama.ui.theme.ThemeManager
 import com.dark.darknama.ui.theme.ThemeMode
 import com.dark.darknama.ui.theme.ThemeSettings
 import com.dark.darknama.ui.theme.VisualStyle
+import com.dark.darknama.ui.theme.WallpaperStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.dark.darknama.ui.theme.defaultSecondaryColor
 import com.dark.darknama.ui.theme.colorOptions
 import com.dark.darknama.ui.theme.colorOptionNames
@@ -56,12 +66,23 @@ fun ThemeSettingsScreen(
     val themeManager = remember { ThemeManager(context) }
     var themeSettings by remember { mutableStateOf(themeManager.loadThemeSettings()) }
 
-    val colorRows = remember { colorOptions.withIndex().chunked(5) }
+    val colorRows = remember { colorOptions.withIndex().chunked(6) }
 
     fun update(newSettings: ThemeSettings) {
         themeSettings = newSettings
         themeManager.saveThemeSettings(newSettings)
         onThemeSettingsChanged(newSettings)
+    }
+
+    val scope = rememberCoroutineScope()
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) { WallpaperStore.import(context, uri) }
+            if (saved) update(themeSettings.copy(wallpaperVersion = System.currentTimeMillis()))
+            else Toast.makeText(context, R.string.wallpaper_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     SettingsSubPage(
@@ -108,17 +129,73 @@ fun ThemeSettingsScreen(
                         VisualStyle.DEFAULT -> R.string.style_default
                         VisualStyle.GLASS -> R.string.style_glass
                         VisualStyle.NEON_GLASS -> R.string.style_neon_glass
+                        VisualStyle.LIQUID_GLASS -> R.string.style_liquid_glass
                     }),
                     description = stringResource(when (style) {
                         VisualStyle.DEFAULT -> R.string.style_default_hint
                         VisualStyle.GLASS -> R.string.style_glass_hint
                         VisualStyle.NEON_GLASS -> R.string.style_neon_glass_hint
+                        VisualStyle.LIQUID_GLASS -> R.string.style_liquid_glass_hint
                     }),
                     isSelected = themeSettings.style == style,
                     onSelect = { update(themeSettings.copy(style = style)) }
                 )
             }
             item(key = "theme-style-space") { Spacer(modifier = Modifier.height(24.dp)) }
+
+            // ---------- Liquid Glass: wallpaper, blur and transparency ----------
+            if (themeSettings.style == VisualStyle.LIQUID_GLASS) {
+                item(key = "theme-wallpaper-title") {
+                    SettingsSectionTitle(stringResource(R.string.wallpaper_title))
+                }
+                item(key = "theme-wallpaper-choose") {
+                    SettingsOptionRow(
+                        label = stringResource(R.string.wallpaper_choose),
+                        description = stringResource(R.string.wallpaper_choose_hint),
+                        isSelected = false,
+                        onSelect = {
+                            try {
+                                wallpaperPicker.launch(PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            } catch (_: Exception) {
+                                Toast.makeText(context, R.string.wallpaper_failed,
+                                    Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+                }
+                if (themeSettings.wallpaperVersion != 0L) {
+                    item(key = "theme-wallpaper-remove") {
+                        SettingsOptionRow(
+                            label = stringResource(R.string.wallpaper_remove),
+                            isSelected = false,
+                            onSelect = {
+                                WallpaperStore.clear(context)
+                                update(themeSettings.copy(wallpaperVersion = 0L))
+                            }
+                        )
+                    }
+                    item(key = "theme-wallpaper-blur") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        SettingsSliderRow(
+                            label = stringResource(R.string.wallpaper_blur),
+                            value = themeSettings.wallpaperBlur,
+                            onValueChange = { update(themeSettings.copy(wallpaperBlur = it)) },
+                            focusKey = "theme-wallpaper-blur"
+                        )
+                    }
+                }
+                item(key = "theme-glass-transparency") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SettingsSliderRow(
+                        label = stringResource(R.string.glass_transparency),
+                        value = themeSettings.glassTransparency,
+                        onValueChange = { update(themeSettings.copy(glassTransparency = it)) },
+                        focusKey = "theme-glass-transparency"
+                    )
+                }
+                item(key = "theme-wallpaper-space") { Spacer(modifier = Modifier.height(24.dp)) }
+            }
 
             // ---------- Primary colour ----------
             item(key = "theme-primary-title") {
@@ -166,7 +243,7 @@ fun ThemeSettingsScreen(
                 SettingsOptionRow(
                     label = stringResource(R.string.theme_reset_style),
                     isSelected = false,
-                    onSelect = { update(themeSettings.copy(style = VisualStyle.DEFAULT,
+                    onSelect = { update(themeSettings.copy(style = ThemeSettings().style,
                         primaryColor = defaultPrimaryColor, secondaryColor = defaultSecondaryColor)) }
                 )
             }

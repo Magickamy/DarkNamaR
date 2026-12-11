@@ -345,4 +345,14 @@
     <string name="player_subtitle_larger">Increase subtitle size</string>
     <string name="back">Back</string>
     <string name="selected">Selected</string>
+    <string name="style_liquid_glass">Liquid Glass</string>
+    <string name="style_liquid_glass_hint">Clear dark glass over your wallpaper with a warm glow</string>
+    <string name="color_orange">Orange</string>
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="wallpaper_choose">Choose wallpaper</string>
+    <string name="wallpaper_choose_hint">Pick any photo to show behind the glass</string>
+    <string name="wallpaper_remove">Remove wallpaper</string>
+    <string name="wallpaper_blur">Wallpaper blur</string>
+    <string name="glass_transparency">Glass transparency</string>
+    <string name="wallpaper_failed">Couldn\'t use that image</string>
 </resources>

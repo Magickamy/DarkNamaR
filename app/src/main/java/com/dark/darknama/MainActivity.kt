@@ -242,7 +242,8 @@ fun MainScreen(
     
     // System UI controller for edge-to-edge support
     val systemUiController = rememberSystemUiController()
-    val useDarkIcons = themeSettings.themeMode != com.dark.darknama.ui.theme.ThemeMode.DARK
+    val useDarkIcons = themeSettings.style != VisualStyle.LIQUID_GLASS &&
+        themeSettings.themeMode != com.dark.darknama.ui.theme.ThemeMode.DARK
     
     LaunchedEffect(themeSettings) {
         systemUiController.setStatusBarColor(

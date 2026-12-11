@@ -345,4 +345,14 @@
     <string name="player_subtitle_larger">بزرگ‌کردن زیرنویس</string>
     <string name="back">بازگشت</string>
     <string name="selected">انتخاب‌شده</string>
+    <string name="style_liquid_glass">شیشه مایع</string>
+    <string name="style_liquid_glass_hint">شیشه تیره و شفاف روی تصویر پس‌زمینه با درخشش گرم</string>
+    <string name="color_orange">نارنجی</string>
+    <string name="wallpaper_title">تصویر پس‌زمینه</string>
+    <string name="wallpaper_choose">انتخاب تصویر پس‌زمینه</string>
+    <string name="wallpaper_choose_hint">هر عکسی را برای نمایش پشت شیشه انتخاب کنید</string>
+    <string name="wallpaper_remove">حذف تصویر پس‌زمینه</string>
+    <string name="wallpaper_blur">میزان محو بودن پس‌زمینه</string>
+    <string name="glass_transparency">شفافیت شیشه</string>
+    <string name="wallpaper_failed">امکان استفاده از این تصویر نبود</string>
 </resources>

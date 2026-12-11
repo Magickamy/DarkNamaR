@@ -9,20 +9,35 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,6 +56,9 @@ import androidx.core.view.WindowCompat
 import com.dark.darknama.data.model.FontSettings
 import com.dark.darknama.utils.DeviceUtils
 import com.dark.darknama.utils.LanguageUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.max
 
 // Set of Material typography styles to start with
 fun appTypography(fontFamily: FontFamily?): androidx.compose.material3.Typography {
@@ -168,7 +186,8 @@ fun DarkNamaTheme(
     val context = LocalContext.current
     // Neon uses a dark base regardless of the light/system mode; the other
     // styles retain the user's chosen light/dark preference.
-    val darkTheme = themeSettings.style == VisualStyle.NEON_GLASS || when (themeSettings.themeMode) {
+    val darkTheme = themeSettings.style == VisualStyle.NEON_GLASS ||
+        themeSettings.style == VisualStyle.LIQUID_GLASS || when (themeSettings.themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -186,27 +205,33 @@ fun DarkNamaTheme(
     // look random / broken. The dynamic branch has been removed so the default
     // theme is now deterministic and matches the app's brand colour.
     val style = themeSettings.style
+    val liquid = style == VisualStyle.LIQUID_GLASS
+    // Panel opacity: ~0.82 (nearly solid) down to ~0.26 (very clear) as transparency rises.
+    val glassAlpha = 0.82f - 0.56f * themeSettings.glassTransparency.coerceIn(0f, 1f)
     val background = if (darkTheme) when (style) {
         VisualStyle.DEFAULT -> Color(0xFF121212)
         VisualStyle.GLASS -> Color(0xFF101624)
         VisualStyle.NEON_GLASS -> Color(0xFF060919)
+        VisualStyle.LIQUID_GLASS -> Color(0xFF110C09)
     } else if (style == VisualStyle.GLASS) Color(0xFFE5EEFA) else Color(0xFFFFFBFE)
     val surface = if (darkTheme) when (style) {
         VisualStyle.DEFAULT -> Color(0xFF1E1E1E)
         VisualStyle.GLASS -> Color(0xCC273249)
         VisualStyle.NEON_GLASS -> Color(0xBF142039)
+        VisualStyle.LIQUID_GLASS -> Color(0xFF2A211B).copy(alpha = glassAlpha)
     } else if (style == VisualStyle.GLASS) Color(0xDCF7FAFF) else Color(0xFFFFFBFE)
     val surfaceVariant = if (darkTheme) when (style) {
         VisualStyle.DEFAULT -> Color(0xFF2D2D2D)
         VisualStyle.GLASS -> Color(0xD4384560)
         VisualStyle.NEON_GLASS -> Color(0xD41C2A49)
+        VisualStyle.LIQUID_GLASS -> Color(0xFF4A3F36).copy(alpha = glassAlpha * 0.9f)
     } else if (style == VisualStyle.GLASS) Color(0xD3DAE7F5) else Color(0xFFE7E0EC)
     // Persist the actual swatch; derive a legible shade only for rendering text and controls.
     val primary = readableAccent(themeSettings.primaryColor, darkTheme,
         listOf(background, surface, surfaceVariant))
     val secondary = if (style == VisualStyle.DEFAULT) primary else readableAccent(
         themeSettings.secondaryColor, darkTheme, listOf(background, surface, surfaceVariant))
-    val colorScheme = if (darkTheme) {
+    val baseScheme = if (darkTheme) {
         darkColorScheme(
             primary = primary,
             onPrimary = contrastingOn(primary),
@@ -221,7 +246,7 @@ fun DarkNamaTheme(
             onTertiary = Color.White,
             onBackground = Color.White,
             onSurface = Color.White,
-            onSurfaceVariant = Color(0xFFE0E5F2)
+            onSurfaceVariant = if (liquid) Color(0xFFEADFD5) else Color(0xFFE0E5F2)
         )
     } else {
         lightColorScheme(
@@ -241,19 +266,38 @@ fun DarkNamaTheme(
             onSurfaceVariant = if (style == VisualStyle.GLASS) Color(0xFF3E475A) else Color(0xFF49454F)
         )
     }
+    // Menus, dialogs and text fields read the surfaceContainer* roles: keep them warm and
+    // almost-solid so text stays legible, and give outlines a soft glass-edge tone.
+    val colorScheme = if (liquid) baseScheme.copy(
+        outline = Color.White.copy(alpha = 0.28f),
+        outlineVariant = Color.White.copy(alpha = 0.14f),
+        surfaceContainerLowest = Color(0xE6140E0B),
+        surfaceContainerLow = Color(0xE61D1511),
+        surfaceContainer = Color(0xEB261D17),
+        surfaceContainerHigh = Color(0xF0302720),
+        surfaceContainerHighest = Color(0xF03A3028)
+    ) else baseScheme
     
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            val barColor = if (style == VisualStyle.DEFAULT) colorScheme.primary else colorScheme.background
+            val barColor = when (style) {
+                VisualStyle.DEFAULT -> colorScheme.primary
+                VisualStyle.LIQUID_GLASS -> Color.Transparent
+                else -> colorScheme.background
+            }
             window.statusBarColor = barColor.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
                 barColor.luminance() > 0.5f
         }
     }
 
-    MaterialTheme(colorScheme = colorScheme, typography = appTypography(fontFamily)) {
+    MaterialTheme(
+        colorScheme = colorScheme,
+        shapes = if (liquid) liquidShapes else Shapes(),
+        typography = appTypography(fontFamily)
+    ) {
         // Both setContent activities use this theme. Supply the background's content
         // color without drawing a new layer over the glass backdrop or player video.
         CompositionLocalProvider(
@@ -261,6 +305,7 @@ fun DarkNamaTheme(
             LocalContentColor provides colorScheme.onBackground
         ) {
             if (style == VisualStyle.DEFAULT || !showStyleBackdrop) content()
+            else if (liquid) LiquidBackdrop(themeSettings, content)
             else StyleBackdrop(style, content)
         }
     }
@@ -293,5 +338,80 @@ private fun StyleBackdrop(style: VisualStyle, content: @Composable () -> Unit) {
             ))
         }
         content()
+    }
+}
+
+/** Softer, larger corners for the Liquid Glass look (cards, dialogs, menus, sheets). */
+private val liquidShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
+)
+
+/**
+ * Liquid Glass backdrop: a warm ambient glow, or the user's wallpaper on top of it. Panels
+ * everywhere else are translucent, so this one layer is what shows through them.
+ */
+@Composable
+private fun LiquidBackdrop(settings: ThemeSettings, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+    val nativeBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !lowRam && !DeviceUtils.isTv(context)
+    val accent = MaterialTheme.colorScheme.primary
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF1B130E), Color(0xFF0C0806))))
+            drawRect(Brush.radialGradient(
+                listOf(accent.copy(alpha = 0.34f), Color.Transparent),
+                center = Offset(size.width * 0.12f, size.height * 0.10f),
+                radius = size.maxDimension * 0.70f))
+            drawRect(Brush.radialGradient(
+                listOf(Color(0xFFFFB46B).copy(alpha = 0.20f), Color.Transparent),
+                center = Offset(size.width * 0.92f, size.height * 0.88f),
+                radius = size.maxDimension * 0.60f))
+        })
+        if (settings.wallpaperVersion != 0L) {
+            WallpaperLayer(settings.wallpaperVersion, settings.wallpaperBlur, nativeBlur)
+        }
+        content()
+    }
+}
+
+/** The chosen wallpaper, blurred by [blur] (0..1). API 31+ uses a live GPU blur; older, TV and
+ * low-RAM devices get the same soft look from a down-scaled copy that is smoothly upscaled. */
+@Composable
+private fun WallpaperLayer(version: Long, blur: Float, nativeBlur: Boolean) {
+    val context = LocalContext.current
+    val source by produceState<android.graphics.Bitmap?>(null, version) {
+        value = withContext(Dispatchers.IO) { WallpaperStore.load(context) }
+    }
+    val original = source ?: return
+    val factor = if (nativeBlur) 1 else 1 + (blur * 16f).toInt() * 2
+    var shown by remember { mutableStateOf(original) }
+    LaunchedEffect(original, factor) {
+        shown = if (factor <= 1) original else withContext(Dispatchers.IO) {
+            android.graphics.Bitmap.createScaledBitmap(original,
+                max(1, original.width / factor), max(1, original.height / factor), true)
+        }
+    }
+    val image = remember(shown) { shown.asImageBitmap() }
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Medium,
+            modifier = Modifier.fillMaxSize()
+                // Slight zoom keeps the soft blurred edges outside the screen.
+                .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
+                .then(if (nativeBlur) Modifier.blur((blur * 48f).dp, BlurredEdgeTreatment.Unbounded)
+                    else Modifier)
+        )
+        // Even dimming so white text stays readable on bright photos.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+            Color.Black.copy(alpha = 0.40f), Color.Black.copy(alpha = 0.18f),
+            Color.Black.copy(alpha = 0.50f)))))
     }
 }

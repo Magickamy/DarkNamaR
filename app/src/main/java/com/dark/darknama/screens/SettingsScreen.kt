@@ -247,6 +247,7 @@ fun SettingsScreen(
                         VisualStyle.DEFAULT -> R.string.style_default
                         VisualStyle.GLASS -> R.string.style_glass
                         VisualStyle.NEON_GLASS -> R.string.style_neon_glass
+                        VisualStyle.LIQUID_GLASS -> R.string.style_liquid_glass
                     })),
                 onClick = { navController?.navigate(AppScreens.ThemeSettings.route) },
                 modifier = Modifier.tvFocusItem("settings-theme", initial = true)

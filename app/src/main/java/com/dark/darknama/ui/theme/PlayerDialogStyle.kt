@@ -23,6 +23,7 @@ fun playerDialogSurface(style: VisualStyle, surface: Color): Color = when (style
     VisualStyle.DEFAULT -> surface
     VisualStyle.GLASS -> surface.copy(alpha = 0.94f)
     VisualStyle.NEON_GLASS -> surface.copy(alpha = 0.96f)
+    VisualStyle.LIQUID_GLASS -> surface.copy(alpha = 0.94f)
 }
 
 /** Shared visual-style wrapper for the main player settings and audio/subtitle/speed pickers. */

@@ -36,15 +36,20 @@ fun Modifier.glassBorder(shape: Shape = RoundedCornerShape(12.dp)): Modifier {
     val borderBrush = if (style == VisualStyle.NEON_GLASS) {
         Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.95f),
             colors.secondary.copy(alpha = 0.65f), colors.primary.copy(alpha = 0.9f)))
+    } else if (style == VisualStyle.LIQUID_GLASS) {
+        // Light catches the top-left edge and fades out, like the rim of a glass pane.
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.46f),
+            Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.22f)))
     } else {
         Brush.linearGradient(listOf(colors.onSurface.copy(alpha = 0.32f),
             Color.White.copy(alpha = 0.12f)))
     }
     // TV/low-power devices retain the glass/neon outline but skip per-card shadows.
+    val liquid = style == VisualStyle.LIQUID_GLASS
     val surface = if (DeviceUtils.isTv(LocalContext.current)) this else this.shadow(
-        if (style == VisualStyle.NEON_GLASS) 7.dp else 3.dp, shape,
-        ambientColor = colors.primary.copy(alpha = 0.32f),
-        spotColor = colors.secondary.copy(alpha = 0.30f))
+        if (style == VisualStyle.NEON_GLASS) 7.dp else if (liquid) 6.dp else 3.dp, shape,
+        ambientColor = if (liquid) Color.Black.copy(alpha = 0.45f) else colors.primary.copy(alpha = 0.32f),
+        spotColor = if (liquid) Color.Black.copy(alpha = 0.45f) else colors.secondary.copy(alpha = 0.30f))
     return surface.border(BorderStroke(1.dp, borderBrush), shape)
 }
 

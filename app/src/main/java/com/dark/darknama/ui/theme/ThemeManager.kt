@@ -18,10 +18,22 @@ class ThemeManager(private val context: Context) {
             putInt("primary_color", supportedThemeColor(settings.primaryColor).toArgb())
             putInt("secondary_color", supportedThemeColor(settings.secondaryColor).toArgb())
             putString("visual_style", settings.style.name)
+            putLong("wallpaper_version", settings.wallpaperVersion)
+            putFloat("wallpaper_blur", settings.wallpaperBlur.coerceIn(0f, 1f))
+            putFloat("glass_transparency", settings.glassTransparency.coerceIn(0f, 1f))
         }
     }
     
     fun loadThemeSettings(): ThemeSettings {
+        // One-time move to the Liquid Glass look for installs that predate it.
+        if (!prefs.getBoolean("liquid_glass_applied", false)) {
+            prefs.edit {
+                putString("visual_style", VisualStyle.LIQUID_GLASS.name)
+                putInt("primary_color", defaultPrimaryColor.toArgb())
+                putInt("secondary_color", defaultSecondaryColor.toArgb())
+                putBoolean("liquid_glass_applied", true)
+            }
+        }
         val themeModeStr = prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
         val themeMode = try {
             ThemeMode.valueOf(themeModeStr)
@@ -44,7 +56,10 @@ class ThemeManager(private val context: Context) {
             themeMode = themeMode,
             primaryColor = primary,
             secondaryColor = secondary,
-            style = VisualStyle.fromStored(prefs.getString("visual_style", null))
+            style = VisualStyle.fromStored(prefs.getString("visual_style", null)),
+            wallpaperVersion = prefs.getLong("wallpaper_version", 0L),
+            wallpaperBlur = prefs.getFloat("wallpaper_blur", 0.35f).coerceIn(0f, 1f),
+            glassTransparency = prefs.getFloat("glass_transparency", 0.5f).coerceIn(0f, 1f)
         )
     }
 }

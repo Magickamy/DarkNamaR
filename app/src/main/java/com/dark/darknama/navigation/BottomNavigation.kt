@@ -58,12 +58,17 @@ fun BottomNavigationBar(navController: NavController) {
     val currentRoute = entry?.destination?.route
     val colors = MaterialTheme.colorScheme
     val style = LocalVisualStyle.current
-    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    val liquid = style == VisualStyle.LIQUID_GLASS
+    // Liquid Glass floats the bar as a rounded pane above the wallpaper.
+    val shape = if (liquid) RoundedCornerShape(30.dp)
+        else RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
 
+    Box(if (liquid) Modifier.fillMaxWidth().navigationBarsPadding()
+        .padding(start = 14.dp, end = 14.dp, bottom = 10.dp) else Modifier) {
     Surface(modifier = Modifier.fillMaxWidth().glassChrome(shape), shape = shape,
-        color = chromeContainerColor(), tonalElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp)
-            .padding(horizontal = 6.dp),
+        color = chromeContainerColor(), tonalElevation = if (liquid) 0.dp else 3.dp) {
+        Row(Modifier.fillMaxWidth().then(if (liquid) Modifier else Modifier.navigationBarsPadding())
+            .height(58.dp).padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically) {
             AppScreens.screens.filter { it.showBottomBar }.forEach { screen ->
@@ -76,6 +81,7 @@ fun BottomNavigationBar(navController: NavController) {
                     VisualStyle.DEFAULT -> 1f
                     VisualStyle.GLASS -> 0.88f
                     VisualStyle.NEON_GLASS -> 0.78f
+                    VisualStyle.LIQUID_GLASS -> 0.92f
                 })
                 val pill by animateColorAsState(if (selected) selectedPill else Color.Transparent,
                     animationSpec = tween(200), label = "nav-pill")
@@ -114,5 +120,6 @@ fun BottomNavigationBar(navController: NavController) {
                 }
             }
         }
+    }
     }
 }
