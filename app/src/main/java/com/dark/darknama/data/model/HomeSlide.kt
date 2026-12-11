@@ -6,12 +6,19 @@ sealed interface HomeSlide {
     val title: String
     val backdrop: String
     val imdb: Double
+    /** Portrait poster (used for the subject cut-out and adaptive colors). */
+    val poster: String
+    val genres: List<String>
+    val summary: String
 
     data class MovieSlide(val movie: Movie) : HomeSlide {
         override val key = "movie:${movie.id}"
         override val title = movie.title
         override val backdrop = movie.cover.ifBlank { movie.image }
         override val imdb = movie.imdb
+        override val poster = movie.image
+        override val genres = movie.genres.map { it.title }
+        override val summary = movie.description
     }
 
     data class SeriesSlide(val series: Series) : HomeSlide {
@@ -19,6 +26,9 @@ sealed interface HomeSlide {
         override val title = series.title
         override val backdrop = series.cover.ifBlank { series.image }
         override val imdb = series.imdb
+        override val poster = series.image
+        override val genres = series.genres.map { it.title }
+        override val summary = series.description
     }
 }
 

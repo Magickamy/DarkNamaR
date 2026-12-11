@@ -1,8 +1,16 @@
 package com.dark.darknama.navigation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import com.dark.darknama.ui.theme.LocalVisualStyle
+import com.dark.darknama.ui.theme.VisualStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,13 +69,15 @@ fun SidebarNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val selectedSection = AppScreens.sectionForRoute(currentRoute)
+    val liquid = LocalVisualStyle.current == VisualStyle.LIQUID_GLASS
     val towardsContent = if (LocalLayoutDirection.current == LayoutDirection.Ltr)
         Key.DirectionRight else Key.DirectionLeft
 
     NavigationRail(
         modifier = Modifier.fillMaxHeight().width(112.dp)
             .padding(top = 24.dp, bottom = 24.dp)
-            .glassChrome(RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)),
+            .glassChrome(RoundedCornerShape(topEnd = if (liquid) 30.dp else 18.dp,
+                bottomEnd = if (liquid) 30.dp else 18.dp)),
         containerColor = chromeContainerColor(),
         header = { Spacer(Modifier.height(8.dp)) }
     ) {
@@ -76,9 +86,11 @@ fun SidebarNavigation(
             AppScreens.sidebarScreens.forEach { screen ->
                 val selected = selectedSection == screen
                 val scale by animateFloatAsState(if (selected) 1.06f else 1f,
-                    animationSpec = tween(200), label = "tvRailScale")
+                    animationSpec = if (liquid) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow)
+                        else tween(200), label = "tvRailScale")
                 val tint by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (selected && liquid) Color.White
+                    else if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = tween(200), label = "tvRailTint")
                 NavigationRailItem(
                     modifier = (if (selected) Modifier.focusRequester(selectedItemRequester) else Modifier)
@@ -103,10 +115,19 @@ fun SidebarNavigation(
                         }
                     },
                     icon = {
+                        // Liquid Glass: the selected item sits in a glowing glass pill.
+                        val pill = RoundedCornerShape(22.dp)
                         Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.width(100.dp).scale(scale)) {
+                            modifier = Modifier.width(100.dp).scale(scale).then(
+                                if (liquid && selected) Modifier.clip(pill)
+                                    .background(Brush.verticalGradient(listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))))
+                                    .border(1.dp, Color.White.copy(alpha = 0.45f), pill)
+                                    .padding(vertical = 6.dp)
+                                else Modifier)) {
                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                if (selected) Surface(Modifier.size(44.dp), shape = CircleShape,
+                                if (selected && !liquid) Surface(Modifier.size(44.dp), shape = CircleShape,
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.17f)) {}
                                 // The selected icon sits on a translucent accent disc;
                                 // primary-on-primary loses contrast for dark palette choices.

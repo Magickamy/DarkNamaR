@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -56,6 +57,7 @@ import androidx.core.view.WindowCompat
 import com.dark.darknama.data.model.FontSettings
 import com.dark.darknama.utils.DeviceUtils
 import com.dark.darknama.utils.LanguageUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -360,22 +362,49 @@ private fun LiquidBackdrop(settings: ThemeSettings, content: @Composable () -> U
     val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
     val nativeBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !lowRam && !DeviceUtils.isTv(context)
     val accent = MaterialTheme.colorScheme.primary
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().drawBehind {
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF1B130E), Color(0xFF0C0806))))
-            drawRect(Brush.radialGradient(
-                listOf(accent.copy(alpha = 0.34f), Color.Transparent),
-                center = Offset(size.width * 0.12f, size.height * 0.10f),
-                radius = size.maxDimension * 0.70f))
-            drawRect(Brush.radialGradient(
-                listOf(Color(0xFFFFB46B).copy(alpha = 0.20f), Color.Transparent),
-                center = Offset(size.width * 0.92f, size.height * 0.88f),
-                radius = size.maxDimension * 0.60f))
-        })
-        if (settings.wallpaperVersion != 0L) {
-            WallpaperLayer(settings.wallpaperVersion, settings.wallpaperBlur, nativeBlur)
+    val hasWallpaper = settings.wallpaperVersion != 0L
+
+    // The focused poster (or the hero banner's slide) tints the glow; colors ease between posters.
+    val adaptive = remember { AdaptiveBackdropState() }
+    val activeUrl = adaptive.activeUrl
+    var colors by remember { mutableStateOf<AdaptiveColors?>(null) }
+    LaunchedEffect(activeUrl) {
+        if (activeUrl != null) {
+            delay(140) // skip posters the D-pad only passes over
+            PosterPalette.colorsFor(context, activeUrl)?.let { colors = it }
         }
-        content()
+    }
+    val glowA = animateColorAsState(colors?.primary ?: accent,
+        animationSpec = tween(900), label = "liquid-glow-a")
+    val glowB = animateColorAsState(colors?.secondary ?: Color(0xFFFFB46B),
+        animationSpec = tween(900), label = "liquid-glow-b")
+    // A custom wallpaper stays the star: the poster glow is a lighter wash over it.
+    val strength = if (hasWallpaper) 0.55f else 1f
+
+    CompositionLocalProvider(LocalAdaptiveBackdrop provides adaptive) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxSize().drawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF1B130E), Color(0xFF0C0806))))
+            })
+            if (hasWallpaper) {
+                WallpaperLayer(settings.wallpaperVersion, settings.wallpaperBlur, nativeBlur)
+            }
+            Box(Modifier.fillMaxSize().drawBehind {
+                drawRect(Brush.radialGradient(
+                    listOf(glowA.value.copy(alpha = 0.40f * strength), Color.Transparent),
+                    center = Offset(size.width * 0.14f, size.height * 0.10f),
+                    radius = size.maxDimension * 0.72f))
+                drawRect(Brush.radialGradient(
+                    listOf(glowB.value.copy(alpha = 0.30f * strength), Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.86f),
+                    radius = size.maxDimension * 0.62f))
+                drawRect(Brush.radialGradient(
+                    listOf(glowA.value.copy(alpha = 0.16f * strength), Color.Transparent),
+                    center = Offset(size.width * 0.62f, size.height * 0.30f),
+                    radius = size.maxDimension * 0.45f))
+            })
+            content()
+        }
     }
 }
 

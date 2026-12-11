@@ -67,6 +67,9 @@ import com.dark.darknama.components.tvFocusBorder
 import com.dark.darknama.navigation.tvFocusItem
 import com.dark.darknama.data.model.HomeSlide
 import com.dark.darknama.ui.home.HomeBannerViewModel
+import com.dark.darknama.ui.theme.LocalAdaptiveBackdrop
+import com.dark.darknama.ui.theme.LocalVisualStyle
+import com.dark.darknama.ui.theme.VisualStyle
 import com.dark.darknama.ui.theme.glassBorder
 import com.dark.darknama.utils.DeviceUtils
 import com.dark.darknama.utils.StorageUtils
@@ -78,6 +81,7 @@ import java.util.Locale
 fun HomeBanner(navController: NavController?, viewModel: HomeBannerViewModel = viewModel()) {
     val context = LocalContext.current
     val isTv = remember(context) { DeviceUtils.isTv(context) }
+    val liquid = LocalVisualStyle.current == VisualStyle.LIQUID_GLASS
     if (isTv) {
         TvHomeBanner(viewModel)
         return
@@ -111,6 +115,10 @@ fun HomeBanner(navController: NavController?, viewModel: HomeBannerViewModel = v
                 // not a shared Boolean that an offscreen page can clear.
                 var focusedSlideKey by remember { mutableStateOf<String?>(null) }
                 val paused = touching || prevFocused || nextFocused || focusedSlideKey != null
+                val adaptive = LocalAdaptiveBackdrop.current
+                if (liquid) LaunchedEffect(pagerState.currentPage, slides) {
+                    adaptive?.bannerUrl = slides.getOrNull(pagerState.currentPage)?.poster
+                }
                 LaunchedEffect(pagerState, slides.size, paused) {
                     if (slides.size > 1 && !paused) {
                         while (true) {
@@ -128,10 +136,38 @@ fun HomeBanner(navController: NavController?, viewModel: HomeBannerViewModel = v
                         try { waitForUpOrCancellation() } finally { touching = false }
                     }
                 }) {
-                    HorizontalPager(state = pagerState, contentPadding = PaddingValues(horizontal = bannerPadding),
-                        pageSpacing = 8.dp, modifier = Modifier.fillMaxWidth().height(bannerHeight)) { page ->
+                    // Liquid Glass leaves headroom above the panel for the cut-out to rise into.
+                    val headroom = if (liquid) 28.dp else 0.dp
+                    HorizontalPager(state = pagerState,
+                        contentPadding = PaddingValues(start = bannerPadding, end = bannerPadding, top = headroom),
+                        pageSpacing = 8.dp, modifier = Modifier.fillMaxWidth().height(bannerHeight + headroom)) { page ->
                         val slide = slides[page]
                         val shape = RoundedCornerShape(18.dp)
+                        val detailsButton: @Composable () -> Unit = {
+                            Button(onClick = {
+                                when (slide) {
+                                    is HomeSlide.MovieSlide -> {
+                                        StorageUtils.saveMovieToFile(context, slide.movie)
+                                        navController?.navigate("single_movie/${slide.movie.id}")
+                                    }
+                                    is HomeSlide.SeriesSlide -> {
+                                        StorageUtils.saveSeriesToFile(context, slide.series)
+                                        navController?.navigate("single_series/${slide.series.id}")
+                                    }
+                                }
+                            }, modifier = Modifier.tvFocusItem("banner-details-${slide.key}")
+                                .onFocusChanged {
+                                    if (it.isFocused) focusedSlideKey = slide.key
+                                    else if (focusedSlideKey == slide.key) focusedSlideKey = null
+                                }
+                                .settingsFocusBorder(focusedSlideKey == slide.key, CircleShape)) {
+                                Text(stringResource(R.string.home_banner_details))
+                            }
+                        }
+                        if (liquid) {
+                            LiquidHeroSlide(slide, Modifier.fillMaxSize(), compact = true) { detailsButton() }
+                            return@HorizontalPager
+                        }
                         Box(modifier = Modifier.fillMaxSize().clip(shape).glassBorder(shape)) {
                             AsyncImage(model = slide.backdrop, contentDescription = null,
                                 contentScale = ContentScale.Crop,
@@ -155,25 +191,7 @@ fun HomeBanner(navController: NavController?, viewModel: HomeBannerViewModel = v
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Button(onClick = {
-                                    when (slide) {
-                                        is HomeSlide.MovieSlide -> {
-                                            StorageUtils.saveMovieToFile(context, slide.movie)
-                                            navController?.navigate("single_movie/${slide.movie.id}")
-                                        }
-                                        is HomeSlide.SeriesSlide -> {
-                                            StorageUtils.saveSeriesToFile(context, slide.series)
-                                            navController?.navigate("single_series/${slide.series.id}")
-                                        }
-                                    }
-                                }, modifier = Modifier.tvFocusItem("banner-details-${slide.key}")
-                                    .onFocusChanged {
-                                        if (it.isFocused) focusedSlideKey = slide.key
-                                        else if (focusedSlideKey == slide.key) focusedSlideKey = null
-                                    }
-                                    .settingsFocusBorder(focusedSlideKey == slide.key, CircleShape)) {
-                                    Text(stringResource(R.string.home_banner_details))
-                                }
+                                detailsButton()
                             }
                         }
                     }
@@ -217,9 +235,14 @@ fun HomeBanner(navController: NavController?, viewModel: HomeBannerViewModel = v
 @Composable
 private fun TvHomeBanner(viewModel: HomeBannerViewModel) {
     val slides = viewModel.slides
+    val liquid = LocalVisualStyle.current == VisualStyle.LIQUID_GLASS
+    val adaptive = LocalAdaptiveBackdrop.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val padding = maxOf(maxWidth * 0.14f, (maxWidth - 850.dp) / 2)
-        val height = (maxWidth - padding * 2) * (7f / 16f)
+        // Liquid Glass: one wide hero panel instead of a letter-boxed carousel.
+        val padding = if (liquid) 0.dp else maxOf(maxWidth * 0.14f, (maxWidth - 850.dp) / 2)
+        val height = if (liquid) (maxWidth * 0.34f).coerceAtLeast(220.dp)
+            else (maxWidth - padding * 2) * (7f / 16f)
+        val headroom = if (liquid) 48.dp else 0.dp
         val edgeFadeWidth = maxWidth * 0.12f
         when {
             viewModel.isLoading && slides.isEmpty() -> BannerShimmer(height, padding)
@@ -239,13 +262,21 @@ private fun TvHomeBanner(viewModel: HomeBannerViewModel) {
                         else pager.animateScrollToPage(pager.currentPage + 1)
                     }
                 }
+                if (liquid) LaunchedEffect(pager.currentPage, slides) {
+                    adaptive?.bannerUrl = slides.getOrNull(pager.currentPage % slides.size)?.poster
+                }
                 Column {
-                    Box(Modifier.fillMaxWidth().height(height)) {
+                    Box(Modifier.fillMaxWidth().height(height + headroom)) {
                         HorizontalPager(state = pager, userScrollEnabled = false,
-                            contentPadding = PaddingValues(horizontal = padding), pageSpacing = 8.dp,
+                            contentPadding = PaddingValues(start = padding, end = padding, top = headroom),
+                            pageSpacing = if (liquid) 16.dp else 8.dp,
                             modifier = Modifier.fillMaxSize().focusProperties { canFocus = false }) { page ->
                             val slide = slides[page % slides.size]
                             val shape = RoundedCornerShape(18.dp)
+                            if (liquid) {
+                                LiquidHeroSlide(slide, Modifier.fillMaxSize())
+                                return@HorizontalPager
+                            }
                             Box(Modifier.fillMaxSize().clip(shape).glassBorder(shape)) {
                                 AsyncImage(model = slide.backdrop, contentDescription = null,
                                     contentScale = ContentScale.Crop,
@@ -270,11 +301,13 @@ private fun TvHomeBanner(viewModel: HomeBannerViewModel) {
                                 }
                             }
                         }
-                        val background = MaterialTheme.colorScheme.background.copy(alpha = 1f)
-                        Box(Modifier.align(Alignment.CenterStart).width(edgeFadeWidth).height(height)
-                            .background(Brush.horizontalGradient(listOf(background, Color.Transparent))))
-                        Box(Modifier.align(Alignment.CenterEnd).width(edgeFadeWidth).height(height)
-                            .background(Brush.horizontalGradient(listOf(Color.Transparent, background))))
+                        if (!liquid) {
+                            val background = MaterialTheme.colorScheme.background.copy(alpha = 1f)
+                            Box(Modifier.align(Alignment.CenterStart).width(edgeFadeWidth).height(height)
+                                .background(Brush.horizontalGradient(listOf(background, Color.Transparent))))
+                            Box(Modifier.align(Alignment.CenterEnd).width(edgeFadeWidth).height(height)
+                                .background(Brush.horizontalGradient(listOf(Color.Transparent, background))))
+                        }
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.Center) {

@@ -43,6 +43,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.dark.darknama.ui.theme.GlassCard
+import com.dark.darknama.ui.theme.LocalAdaptiveBackdrop
+import com.dark.darknama.ui.theme.LocalVisualStyle
+import com.dark.darknama.ui.theme.VisualStyle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import com.dark.darknama.navigation.tvFocusItem
 import com.dark.darknama.utils.DeviceUtils
 import java.util.Locale
@@ -57,6 +64,11 @@ fun CompactPosterCard(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    if (LocalVisualStyle.current == VisualStyle.LIQUID_GLASS) {
+        LiquidPosterCard(title, image, imdb, year, typeLabel, onClick, modifier, focusKey,
+            interaction, focused, overlay)
+        return
+    }
     val shape = RoundedCornerShape(12.dp)
     GlassCard(
         onClick = onClick, interactionSource = interaction,
@@ -117,6 +129,66 @@ fun CompactPosterPlaceholder(modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(8.dp)).background(brush))
             Spacer(Modifier.fillMaxWidth(0.85f).height(14.dp).background(brush))
             Spacer(Modifier.fillMaxWidth(0.45f).height(12.dp).background(brush))
+        }
+    }
+}
+
+/**
+ * Liquid Glass poster: no card chrome, just the poster inside a thin translucent glass frame
+ * with the title and rating laid over it. The focused poster pops (see [liquidFocus]) and
+ * tells the background which poster's colors to glow with.
+ */
+@Composable
+private fun LiquidPosterCard(
+    title: String, image: String, imdb: Double, year: Int, typeLabel: String,
+    onClick: () -> Unit, modifier: Modifier, focusKey: String?,
+    interaction: MutableInteractionSource, focused: Boolean,
+    overlay: @Composable BoxScope.() -> Unit
+) {
+    val frameShape = RoundedCornerShape(22.dp)
+    val posterShape = RoundedCornerShape(18.dp)
+    val adaptive = LocalAdaptiveBackdrop.current
+    DisposableEffect(focused, image) {
+        if (focused) adaptive?.focusedUrl = image
+        onDispose { adaptive?.let { if (it.focusedUrl == image) it.focusedUrl = null } }
+    }
+    val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f),
+        Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.26f)))
+    Box(
+        modifier = (if (focusKey != null) modifier.tvFocusItem(focusKey) else modifier)
+            .fillMaxWidth().tvBringIntoViewOnFocus(margin = 4.dp, horizontalMargin = 0.dp)
+            .goldFocus(focused, frameShape, scaleOnFocus = true)
+            .clip(frameShape)
+            .background(Color.White.copy(alpha = 0.09f))
+            .border(1.2.dp, rim, frameShape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(4.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(posterShape)
+            .background(Color.Black.copy(alpha = 0.25f))) {
+            AsyncImage(model = image, contentDescription = title, contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0.50f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.82f))))
+            if (imdb > 0.0) {
+                Row(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.38f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Star, contentDescription = null,
+                        tint = Color(0xFFFFCA28), modifier = Modifier.size(11.dp))
+                    Text(String.format(Locale.getDefault(), "%.1f", imdb),
+                        color = Color.White, fontSize = 10.sp, maxLines = 1)
+                }
+            }
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(9.dp)) {
+                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+                Text(if (year > 0) "$typeLabel · $year" else typeLabel,
+                    color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1)
+            }
+            overlay()
         }
     }
 }

@@ -18,6 +18,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -83,7 +88,11 @@ internal fun <T : Any> TvPosterGrid(
         }
         itemsIndexed(posters, key = { _, poster -> key(poster) }) { index, poster ->
             CompositionLocalProvider(LocalTvGridRow provides index / columns) {
-                Box(Modifier.tvPinFocusedRow(state, scrollSpace, index, columns, headerItems)) {
+                // The focused poster swells past its cell, so it must draw above its neighbours.
+                var itemHasFocus by remember { mutableStateOf(false) }
+                Box(Modifier.onFocusChanged { itemHasFocus = it.hasFocus }
+                    .zIndex(if (itemHasFocus) 5f else 0f)
+                    .tvPinFocusedRow(state, scrollSpace, index, columns, headerItems)) {
                     card(poster)
                 }
             }

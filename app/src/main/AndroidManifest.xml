@@ -28,6 +28,11 @@
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         tools:targetApi="31">
+        <!-- Lets Google Play services fetch the ML Kit subject-segmentation model after install. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="subject_segment" />
+
         
         <!-- Main activity for mobile/tablet and TV -->
         <activity
