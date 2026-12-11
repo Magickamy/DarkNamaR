@@ -85,6 +85,15 @@ jobs:
           echo "storeFile=keystore.jks" >> key.properties
         continue-on-error: true
 
+      # Forks normally have no signing secrets, which leaves an unreadable keystore behind.
+      # In that case drop it so the build falls back to debug signing instead of failing.
+      - name: Use debug signing if the keystore is missing or invalid
+        run: |
+          if ! keytool -list -keystore app/keystore.jks -storepass "${{ secrets.KEY_STORE_PASSWORD }}" >/dev/null 2>&1; then
+            echo "No valid release keystore - using debug signing."
+            rm -f app/keystore.jks key.properties
+          fi
+
       # NOTE: this step MUST run before "Build APK" so the tag can be
       # injected into the APK as versionName / versionCode.
       - name: Get tag name
