@@ -1,6 +1,9 @@
 package com.dark.darknama.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +60,14 @@ fun AppNavigation(
     val liveTvViewModel = viewModel<LiveTvViewModel>()
     val bannerViewModel = viewModel<HomeBannerViewModel>()
 
-    NavHost(navController = navController, startDestination = AppScreens.Splash.route) {
+    NavHost(
+        navController = navController,
+        startDestination = AppScreens.Splash.route,
+        enterTransition = { fadeIn(tween(140)) },
+        exitTransition = { fadeOut(tween(90)) },
+        popEnterTransition = { fadeIn(tween(140)) },
+        popExitTransition = { fadeOut(tween(90)) }
+    ) {
         composable(AppScreens.Splash.route) { entry -> TvDestination(entry) {
             SplashScreen(onTimeout = {
                 if (DeviceUtils.isTv(context)) {

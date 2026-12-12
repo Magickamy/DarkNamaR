@@ -2,7 +2,7 @@ package com.dark.darknama.screens
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,10 +31,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -75,21 +77,23 @@ fun LiquidHeroSlide(
     val cutout = cutoutState.bitmap
     val appear by animateFloatAsState(
         targetValue = if (cutoutState.done) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow),
+        animationSpec = tween(durationMillis = 380),
         label = "hero-appear")
 
     Box(modifier) {
         Box(Modifier.matchParentSize().clip(panel).glassBorder(panel)
             .background(Color.Black.copy(alpha = 0.30f))) {
             AsyncImage(model = slide.backdrop, contentDescription = null,
-                contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()
-                    .graphicsLayer { alpha = 0.85f })
-            // Left side dark for text; right side opens up so the character reads clearly.
-            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                0f to Color.Black.copy(alpha = 0.82f), 0.55f to Color.Black.copy(alpha = 0.40f),
-                1f to Color.Black.copy(alpha = 0.10f))))
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f))))
+                contentScale = ContentScale.Crop, alpha = 0.85f,
+                modifier = Modifier.matchParentSize())
+            // One overlay: dark on the left for text, opening up on the right, darker at the foot.
+            Box(Modifier.matchParentSize().drawBehind {
+                drawRect(Brush.horizontalGradient(
+                    0f to Color.Black.copy(alpha = 0.82f), 0.55f to Color.Black.copy(alpha = 0.40f),
+                    1f to Color.Black.copy(alpha = 0.10f)))
+                drawRect(Brush.verticalGradient(
+                    0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f)))
+            })
         }
 
         // Subject cut-out (or soft-edged poster fallback) on the right.
@@ -108,7 +112,15 @@ fun LiquidHeroSlide(
                         transformOrigin = TransformOrigin(0.5f, 1f)
                         translationX = (1f - appear) * 80.dp.toPx()
                         alpha = appear
+                        compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .drawWithContent {
+                        drawContent()
+                        // Feather the foot so the figure melts into the panel instead of ending hard.
+                        drawRect(Brush.verticalGradient(0.82f to Color.Black, 1f to Color.Transparent),
+                            blendMode = BlendMode.DstIn)
+                    },
+                filterQuality = FilterQuality.High
             )
         } else if (cutoutState.done) {
             AsyncImage(model = slide.poster, contentDescription = null, contentScale = ContentScale.Crop,

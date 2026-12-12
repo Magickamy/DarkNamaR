@@ -368,4 +368,13 @@
     <string name="app_launch_failed">Couldn\'t open this app</string>
     <string name="cutout_title">AI poster cutout</string>
     <string name="cutout_retry_hint">Press to retry. Status: %s</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_none">You\'re all caught up.</string>
+    <string name="notifications_update">Update available: version %s</string>
+    <string name="notifications_view">View update</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_hint">DarkNama has no online accounts. Your name is only stored on this TV and personalises the greeting.</string>
+    <string name="profile_name_label">Your name</string>
+    <string name="home_continue_watching">Continue watching</string>
+    <string name="home_minutes_left">%d min left</string>
 </resources>

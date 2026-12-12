@@ -108,8 +108,9 @@ fun Modifier.goldFocus(
 }
 
 /**
- * Liquid Glass focus: the focused control swells with an under-damped spring (a soft, liquid
- * overshoot), lifts off the surface with an accent-tinted shadow and gains a bright glass rim.
+ * Liquid Glass focus: the focused control swells with a lightly under-damped spring, gains an
+ * accent-tinted halo and a bright glass rim. Everything is a layer transform plus two cheap
+ * strokes (no per-frame shadow), so it stays smooth on low-power TV chips.
  * [big] is for poster cards; other controls pop less, and wide rows barely grow at all.
  */
 @Composable
@@ -120,27 +121,20 @@ fun Modifier.liquidFocus(
 ): Modifier {
     val visible = isGoldFocusVisible(isFocused, LocalInputModeManager.current.inputMode)
     val accent = MaterialTheme.colorScheme.primary
-    val pop by animateFloatAsState(
-        targetValue = if (visible) (if (big) 0.13f else 0.06f) else 0f,
-        animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessLow),
-        label = "liquid-pop")
-    val glow by animateFloatAsState(if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 280), label = "liquid-glow")
-    val cardShape = shape
+    // One animated value drives scale (may overshoot a little) and glow (clamped).
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "liquid-focus")
+    val amount = if (big) 0.12f else 0.06f
     return this
         .zIndex(if (visible) 1f else 0f)
         .graphicsLayer {
             // Never let a wide row grow by more than ~14dp per side.
             val limit = 14.dp.toPx() * 2f / size.width.coerceAtLeast(1f)
-            val grow = 1f + pop.coerceAtMost(maxOf(limit, 0.012f))
+            val grow = 1f + progress * minOf(amount, maxOf(limit, 0.012f))
             scaleX = grow
             scaleY = grow
-            translationY = -(grow - 1f) * size.height * 0.18f
-            shadowElevation = 26.dp.toPx() * glow
-            this.shape = cardShape
-            ambientShadowColor = accent
-            spotShadowColor = accent
-            clip = false
         }
         .drawWithCache {
             val path = when (val outline = shape.createOutline(size, layoutDirection, this)) {
@@ -152,11 +146,12 @@ fun Modifier.liquidFocus(
                 Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f),
                 Color.White.copy(alpha = 0.80f)))
             onDrawWithContent {
+                val glow = progress.coerceIn(0f, 1f)
+                if (glow > 0.01f) {
+                    drawPath(path, accent.copy(alpha = 0.26f * glow), style = Stroke(width = 8.dp.toPx()))
+                }
                 drawContent()
-                if (glow > 0f) {
-                    // Soft accent bloom hugging the edge, then the crisp glass rim.
-                    drawPath(path, accent.copy(alpha = 0.16f * glow), style = Stroke(width = 10.dp.toPx()))
-                    drawPath(path, accent.copy(alpha = 0.22f * glow), style = Stroke(width = 5.dp.toPx()))
+                if (glow > 0.01f) {
                     drawPath(path, brush = rim, alpha = glow, style = Stroke(width = 1.6.dp.toPx()))
                 }
             }

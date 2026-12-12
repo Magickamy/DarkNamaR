@@ -370,14 +370,14 @@ private fun LiquidBackdrop(settings: ThemeSettings, content: @Composable () -> U
     var colors by remember { mutableStateOf<AdaptiveColors?>(null) }
     LaunchedEffect(activeUrl) {
         if (activeUrl != null) {
-            delay(140) // skip posters the D-pad only passes over
+            delay(260) // skip posters the D-pad only passes over
             PosterPalette.colorsFor(context, activeUrl)?.let { colors = it }
         }
     }
     val glowA = animateColorAsState(colors?.primary ?: accent,
-        animationSpec = tween(900), label = "liquid-glow-a")
+        animationSpec = tween(500), label = "liquid-glow-a")
     val glowB = animateColorAsState(colors?.secondary ?: Color(0xFFFFB46B),
-        animationSpec = tween(900), label = "liquid-glow-b")
+        animationSpec = tween(500), label = "liquid-glow-b")
     // A custom wallpaper stays the star: the poster glow is a lighter wash over it.
     val strength = if (hasWallpaper) 0.55f else 1f
 
@@ -398,10 +398,6 @@ private fun LiquidBackdrop(settings: ThemeSettings, content: @Composable () -> U
                     listOf(glowB.value.copy(alpha = 0.30f * strength), Color.Transparent),
                     center = Offset(size.width * 0.92f, size.height * 0.86f),
                     radius = size.maxDimension * 0.62f))
-                drawRect(Brush.radialGradient(
-                    listOf(glowA.value.copy(alpha = 0.16f * strength), Color.Transparent),
-                    center = Offset(size.width * 0.62f, size.height * 0.30f),
-                    radius = size.maxDimension * 0.45f))
             })
             content()
         }

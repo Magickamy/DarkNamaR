@@ -175,6 +175,8 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.accompanist.systemuicontroller)
     implementation(libs.coil.compose)
+    // Applies the Compose baseline profiles at install so the UI is not interpreted/JIT-compiled cold.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     // On-device subject cut-out for the Liquid Glass hero banner (via Google Play services).
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     // Bundled person segmentation: the fallback that works without Google Play services.

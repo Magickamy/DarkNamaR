@@ -19,6 +19,9 @@ class LauncherApp(
 object InstalledApps {
     private const val PREFS = "launcher_apps"
 
+    /** Converted tile art (banner or icon) by package + size, so scrolling never re-decodes it. */
+    val artCache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(64)
+
     /** Leanback (TV) entries win over plain launcher entries; this app itself is hidden. */
     fun load(context: Context): List<LauncherApp> {
         val pm = context.packageManager

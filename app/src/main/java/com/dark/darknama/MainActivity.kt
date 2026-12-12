@@ -101,6 +101,22 @@ class MainActivity : ComponentActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
         
+        // One shared image loader tuned for TV: poster art is cached hard (the server's cache
+        // headers would otherwise force re-downloads while scrolling) and decoded as RGB_565.
+        coil.Coil.setImageLoader(
+            coil.ImageLoader.Builder(this)
+                .allowRgb565(true)
+                .respectCacheHeaders(false)
+                .crossfade(false)
+                .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.22).build() }
+                .diskCache {
+                    coil.disk.DiskCache.Builder()
+                        .directory(java.io.File(cacheDir, "image_cache"))
+                        .maxSizeBytes(256L * 1024 * 1024).build()
+                }
+                .build()
+        )
+
         // Only use edge-to-edge on supported versions
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             enableEdgeToEdge()
@@ -291,18 +307,10 @@ fun MainScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (currentRoute != AppScreens.Splash.route && currentRoute != null) {
-                    SidebarNavigation(navController, sidebarFocus,
-                        onEnterContent = { tvFocusRegistry.restore(entryId) })
-                }
-
-                // Unhandled horizontal keys move through content, then reach the rail at its edge.
-                // In RTL the rail is on the right; keep phone key behavior untouched.
-                val towardRail = if (direction == LayoutDirection.Ltr) Key.DirectionLeft else Key.DirectionRight
-                val focusDirection = if (direction == LayoutDirection.Ltr) FocusDirection.Left else FocusDirection.Right
+                // The launcher has no side panel: navigation lives in the Home screen's top bar.
                 Box(
                     modifier = Modifier.weight(1f)
-                        .padding(start = 16.dp, end = 24.dp)
+                        .padding(start = 24.dp, end = 24.dp)
                         // Scrolling TV sections own their vertical safe area; detail and
                         // settings screens retain the original inset.
                         .padding(vertical = if (currentRoute in listOf(
@@ -310,19 +318,10 @@ fun MainScreen(
                             AppScreens.Search.route, AppScreens.LiveTv.route,
                             AppScreens.Favorites.route, AppScreens.Country.route
                         )) 0.dp else 24.dp)
-                        .onKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == towardRail &&
-                                currentRoute != null && currentRoute != AppScreens.Splash.route) {
-                                if (!focusManager.moveFocus(focusDirection)) {
-                                    try { sidebarFocus.requestFocus() } catch (_: IllegalStateException) { }
-                                }
-                                true
-                            } else false
-                        }
                 ) {
                     CompositionLocalProvider(
                         LocalTvFocusRegistry provides tvFocusRegistry,
-                        LocalSidebarFocusRequester provides sidebarFocus
+                        LocalSidebarFocusRequester provides null
                     ) {
                         AppNavigation(navController, onThemeSettingsChanged, onFontSettingsChanged)
                     }

@@ -368,4 +368,13 @@
     <string name="app_launch_failed">امکان باز کردن این برنامه نبود</string>
     <string name="cutout_title">برش هوشمند پوستر</string>
     <string name="cutout_retry_hint">برای تلاش دوباره فشار دهید. وضعیت: %s</string>
+    <string name="notifications_title">اعلان‌ها</string>
+    <string name="notifications_none">اعلان جدیدی وجود ندارد.</string>
+    <string name="notifications_update">به‌روزرسانی موجود است: نسخه %s</string>
+    <string name="notifications_view">مشاهده به‌روزرسانی</string>
+    <string name="profile_title">پروفایل</string>
+    <string name="profile_hint">دارکناما حساب آنلاین ندارد. نام شما فقط روی همین تلویزیون ذخیره می‌شود و در خوش‌آمدگویی استفاده می‌شود.</string>
+    <string name="profile_name_label">نام شما</string>
+    <string name="home_continue_watching">ادامه تماشا</string>
+    <string name="home_minutes_left">%d دقیقه مانده</string>
 </resources>

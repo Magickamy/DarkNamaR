@@ -31,7 +31,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,7 +73,11 @@ import androidx.navigation.NavController
 import com.dark.darknama.R
 import com.dark.darknama.components.CompactPosterCard
 import com.dark.darknama.components.goldFocus
+import coil.compose.AsyncImage
+import com.dark.darknama.VideoPlayerActivity
 import com.dark.darknama.data.model.HomeSlide
+import com.dark.darknama.data.model.PlaybackRecord
+import com.dark.darknama.ui.theme.LocalAdaptiveBackdrop
 import com.dark.darknama.navigation.AppScreens
 import com.dark.darknama.navigation.tvFocusItem
 import com.dark.darknama.ui.home.HomeBannerViewModel
@@ -93,8 +100,15 @@ import java.util.Locale
 @Composable
 fun HomeScreen(navController: NavController, bannerViewModel: HomeBannerViewModel) {
     var showLibrary by remember { mutableStateOf(false) }
-    val apps = rememberLauncherApps()
+    val context = LocalContext.current
+    val resumes = rememberResumeCount()
+    val apps = rememberLauncherApps(resumes)
     val slides = bannerViewModel.slides
+    // Unfinished titles, most recent first; reloaded after returning from the player.
+    val history = remember(resumes) {
+        StorageUtils.loadPlaybackHistory(context).filterNot { it.isFinished }
+            .sortedByDescending { it.updatedAt }.take(12)
+    }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -104,6 +118,7 @@ fun HomeScreen(navController: NavController, bannerViewModel: HomeBannerViewMode
         ) {
             item(key = "home-top") { HomeTopBar(navController) { showLibrary = true } }
             item(key = "home-hero") { HomeBanner(navController, bannerViewModel) }
+            if (history.isNotEmpty()) item(key = "home-continue") { ContinueWatchingRow(history) }
             if (slides.isNotEmpty()) item(key = "home-new") { NewReleasesRow(slides, navController) }
             item(key = "home-apps") { AppTrayRow(apps) { showLibrary = true } }
         }
@@ -111,19 +126,25 @@ fun HomeScreen(navController: NavController, bannerViewModel: HomeBannerViewMode
     }
 }
 
-/** Installed apps, reloaded whenever the launcher comes back to the foreground. */
+/** Increments each time the launcher returns to the foreground (apps/history may have changed). */
 @Composable
-private fun rememberLauncherApps(): List<LauncherApp> {
-    val context = LocalContext.current
+private fun rememberResumeCount(): Int {
     val owner = LocalLifecycleOwner.current
-    var refresh by remember { mutableIntStateOf(0) }
+    var count by remember { mutableIntStateOf(0) }
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refresh++
+            if (event == Lifecycle.Event.ON_RESUME) count++
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
+    return count
+}
+
+/** Installed apps, reloaded whenever the launcher comes back to the foreground. */
+@Composable
+private fun rememberLauncherApps(refresh: Int): List<LauncherApp> {
+    val context = LocalContext.current
     val apps by produceState(emptyList<LauncherApp>(), refresh) {
         value = withContext(Dispatchers.IO) {
             InstalledApps.ordered(context, InstalledApps.load(context))
@@ -133,76 +154,77 @@ private fun rememberLauncherApps(): List<LauncherApp> {
 }
 
 @Composable
-private fun HomeTopBar(navController: NavController, onApps: () -> Unit) {
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            value = System.currentTimeMillis()
-            delay(15_000)
-        }
-    }
-    val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
-    val greeting = stringResource(when (hour) {
-        in 5..11 -> R.string.greeting_morning
-        in 12..16 -> R.string.greeting_afternoon
-        in 17..21 -> R.string.greeting_evening
-        else -> R.string.greeting_night
-    })
-    val time = remember(now) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now)) }
-    val date = remember(now) { SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(now)) }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting.uppercase(Locale.getDefault()), color = Color.White.copy(alpha = 0.75f),
-                fontSize = 13.sp, letterSpacing = 2.sp)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(time, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Light)
-                Spacer(Modifier.width(16.dp))
-                Text(date, color = Color.White.copy(alpha = 0.80f), fontSize = 16.sp,
-                    modifier = Modifier.padding(bottom = 10.dp))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(Icons.Default.Search, stringResource(R.string.search), "home-pill-search") {
-                navController.navigate(AppScreens.Search.route) { launchSingleTop = true }
-            }
-            PillButton(Icons.Default.Apps, stringResource(R.string.home_all_apps), "home-pill-apps", onApps)
-            PillButton(Icons.Default.Settings, stringResource(R.string.settings), "home-pill-settings") {
-                navController.navigate(AppScreens.Settings.route) { launchSingleTop = true }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PillButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    focusKey: String,
-    onClick: () -> Unit
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        modifier = Modifier.tvFocusItem(focusKey).size(width = 60.dp, height = 48.dp)
-            .goldFocus(focused, shape)
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(24.dp))
-    }
-}
-
-@Composable
 private fun SectionTitle(text: String) {
     Text(text, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(horizontal = 24.dp))
+}
+
+@Composable
+private fun ContinueWatchingRow(records: List<PlaybackRecord>) {
+    val context = LocalContext.current
+    Column {
+        SectionTitle(stringResource(R.string.home_continue_watching))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(records, key = { "cw:${it.key}" }) { entry ->
+                ContinueCard(entry) { VideoPlayerActivity.startFromHistory(context, entry) }
+            }
+        }
+    }
+}
+
+private val cardRim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f),
+    Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.26f)))
+private val cardScrim = Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))
+
+/** A resumable title: poster in a glass frame, with where you stopped and a progress bar. */
+@Composable
+private fun ContinueCard(entry: PlaybackRecord, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val adaptive = LocalAdaptiveBackdrop.current
+    DisposableEffect(focused, entry.image) {
+        if (focused) adaptive?.focusedUrl = entry.image
+        onDispose { adaptive?.let { if (it.focusedUrl == entry.image) it.focusedUrl = null } }
+    }
+    val frame = RoundedCornerShape(22.dp)
+    val poster = RoundedCornerShape(18.dp)
+    val subtitle = if (entry.type == "series") {
+        listOfNotNull(entry.seasonTitle, entry.episodeTitle).filter { it.isNotBlank() }.joinToString(" · ")
+    } else if (entry.durationMs > 0L) {
+        stringResource(R.string.home_minutes_left, (entry.remainingMs / 60_000L).toInt().coerceAtLeast(1))
+    } else ""
+    Box(
+        modifier = Modifier.tvFocusItem("home-cw-${entry.key}").width(150.dp)
+            .goldFocus(focused, frame, scaleOnFocus = true)
+            .clip(frame).background(Color.White.copy(alpha = 0.09f)).border(1.2.dp, cardRim, frame)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(4.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(poster).background(Color.Black.copy(alpha = 0.25f))) {
+            AsyncImage(model = entry.image, contentDescription = entry.title, contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(cardScrim))
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White,
+                modifier = Modifier.align(Alignment.Center).size(36.dp)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.40f)).padding(4.dp))
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp)) {
+                Text(entry.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) {
+                    Text(subtitle, color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.28f))) {
+                    Box(Modifier.fillMaxWidth(entry.progress.coerceIn(0.03f, 1f)).height(3.dp)
+                        .background(MaterialTheme.colorScheme.primary))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -276,13 +298,16 @@ private fun AppTile(app: LauncherApp, focusKey: String, onFocus: (Boolean) -> Un
     val focused by interaction.collectIsFocusedAsState()
     LaunchedEffect(focused) { onFocus(focused) }
     val hasBanner = app.banner != null
-    val image by produceState<ImageBitmap?>(null, app.packageName) {
-        value = withContext(Dispatchers.Default) {
-            try {
-                val drawable = app.banner ?: app.icon
-                if (hasBanner) drawable?.toBitmap(320, 180)?.asImageBitmap()
-                else drawable?.toBitmap(160, 160)?.asImageBitmap()
-            } catch (_: Throwable) { null }
+    val artKey = "${app.packageName}:tile"
+    val image by produceState<ImageBitmap?>(InstalledApps.artCache.get(artKey), artKey) {
+        if (value == null) {
+            value = withContext(Dispatchers.Default) {
+                try {
+                    val drawable = app.banner ?: app.icon
+                    (if (hasBanner) drawable?.toBitmap(320, 180) else drawable?.toBitmap(160, 160))
+                        ?.asImageBitmap()?.also { InstalledApps.artCache.put(artKey, it) }
+                } catch (_: Throwable) { null }
+            }
         }
     }
     val shape = RoundedCornerShape(6.dp)
@@ -379,9 +404,15 @@ private fun AppLibraryDialog(apps: List<LauncherApp>, onDismiss: () -> Unit) {
 private fun LibraryTile(app: LauncherApp, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val icon by produceState<ImageBitmap?>(null, app.packageName) {
-        value = withContext(Dispatchers.Default) {
-            try { (app.icon ?: app.banner)?.toBitmap(128, 128)?.asImageBitmap() } catch (_: Throwable) { null }
+    val artKey = "${app.packageName}:icon"
+    val icon by produceState<ImageBitmap?>(InstalledApps.artCache.get(artKey), artKey) {
+        if (value == null) {
+            value = withContext(Dispatchers.Default) {
+                try {
+                    (app.icon ?: app.banner)?.toBitmap(128, 128)?.asImageBitmap()
+                        ?.also { InstalledApps.artCache.put(artKey, it) }
+                } catch (_: Throwable) { null }
+            }
         }
     }
     val shape = RoundedCornerShape(8.dp)
