@@ -14,6 +14,8 @@ import com.dark.darknama.data.model.FontSettings
 import com.dark.darknama.screens.AboutScreen
 import com.dark.darknama.screens.CountryScreen
 import com.dark.darknama.screens.FavoritesScreen
+import com.dark.darknama.screens.HomeScreen
+import com.dark.darknama.ui.home.HomeBannerViewModel
 import com.dark.darknama.screens.LiveTvScreen
 import com.dark.darknama.screens.MoviesScreen
 import com.dark.darknama.screens.SearchScreen
@@ -53,13 +55,14 @@ fun AppNavigation(
     val searchViewModel = viewModel<SearchViewModel>()
     val countryViewModel = viewModel<CountryViewModel>()
     val liveTvViewModel = viewModel<LiveTvViewModel>()
+    val bannerViewModel = viewModel<HomeBannerViewModel>()
 
     NavHost(navController = navController, startDestination = AppScreens.Splash.route) {
         composable(AppScreens.Splash.route) { entry -> TvDestination(entry) {
             SplashScreen(onTimeout = {
                 if (DeviceUtils.isTv(context)) {
                     // A TV remote must never go Back into the splash screen.
-                    navController.navigate(AppScreens.Movies.route) {
+                    navController.navigate(AppScreens.Home.route) {
                         popUpTo(AppScreens.Splash.route) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -68,6 +71,9 @@ fun AppNavigation(
                     navController.navigate(AppScreens.Movies.route) { launchSingleTop = true }
                 }
             }, backgroundColor = MaterialTheme.colorScheme.background)
+        } }
+        composable(AppScreens.Home.route) { entry -> TvDestination(entry) {
+            HomeScreen(navController = navController, bannerViewModel = bannerViewModel)
         } }
         composable(AppScreens.Movies.route) { entry -> TvDestination(entry) {
             MoviesScreen(viewModel = moviesViewModel, navController = navController)

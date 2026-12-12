@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LiveTv
@@ -25,6 +26,13 @@ sealed class AppScreens(
     data object Splash : AppScreens(
         route = "splash",
         resourceId = R.string.app_name
+    )
+
+    /** TV launcher home: new releases and the app tray. TV only. */
+    data object Home : AppScreens(
+        route = "home",
+        resourceId = R.string.home,
+        icon = Icons.Default.Home
     )
 
     data object Movies : AppScreens(
@@ -127,10 +135,11 @@ sealed class AppScreens(
     companion object {
         // The phone bar stays unchanged; TV can also navigate directly to Settings.
         val screens = listOf(Movies, Series, LiveTv, Search, Favorites)
-        val sidebarScreens = screens + Settings
+        val sidebarScreens = listOf(Home) + screens + Settings
 
         /** Keep the parent section highlighted while visiting a detail or settings page. */
         fun sectionForRoute(route: String?): AppScreens = when {
+            route == Home.route -> Home
             route == Series.route || route?.startsWith("single_series/") == true -> Series
             route == LiveTv.route -> LiveTv
             route == Search.route || route?.startsWith("country/") == true -> Search

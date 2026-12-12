@@ -355,4 +355,17 @@
     <string name="wallpaper_blur">میزان محو بودن پس‌زمینه</string>
     <string name="glass_transparency">شفافیت شیشه</string>
     <string name="wallpaper_failed">امکان استفاده از این تصویر نبود</string>
+    <string name="home">خانه</string>
+    <string name="home_apps">برنامه‌ها</string>
+    <string name="home_all_apps">همه برنامه‌ها</string>
+    <string name="home_new_releases">تازه‌ها</string>
+    <string name="home_app_library">کتابخانه برنامه‌ها</string>
+    <string name="home_apps_count">%d برنامه</string>
+    <string name="greeting_morning">صبح بخیر</string>
+    <string name="greeting_afternoon">ظهر بخیر</string>
+    <string name="greeting_evening">عصر بخیر</string>
+    <string name="greeting_night">شب بخیر</string>
+    <string name="app_launch_failed">امکان باز کردن این برنامه نبود</string>
+    <string name="cutout_title">برش هوشمند پوستر</string>
+    <string name="cutout_retry_hint">برای تلاش دوباره فشار دهید. وضعیت: %s</string>
 </resources>

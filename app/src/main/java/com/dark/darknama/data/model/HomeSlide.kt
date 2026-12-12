@@ -8,6 +8,7 @@ sealed interface HomeSlide {
     val imdb: Double
     /** Portrait poster (used for the subject cut-out and adaptive colors). */
     val poster: String
+    val year: Int
     val genres: List<String>
     val summary: String
 
@@ -17,6 +18,7 @@ sealed interface HomeSlide {
         override val backdrop = movie.cover.ifBlank { movie.image }
         override val imdb = movie.imdb
         override val poster = movie.image
+        override val year = movie.year
         override val genres = movie.genres.map { it.title }
         override val summary = movie.description
     }
@@ -27,6 +29,7 @@ sealed interface HomeSlide {
         override val backdrop = series.cover.ifBlank { series.image }
         override val imdb = series.imdb
         override val poster = series.image
+        override val year = series.year
         override val genres = series.genres.map { it.title }
         override val summary = series.description
     }

@@ -43,6 +43,7 @@ import com.dark.darknama.ui.theme.ThemeMode
 import com.dark.darknama.ui.theme.ThemeSettings
 import com.dark.darknama.ui.theme.VisualStyle
 import com.dark.darknama.ui.theme.WallpaperStore
+import com.dark.darknama.utils.PosterCutout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,6 +185,17 @@ fun ThemeSettingsScreen(
                             focusKey = "theme-wallpaper-blur"
                         )
                     }
+                }
+                item(key = "theme-cutout-status") {
+                    SettingsOptionRow(
+                        label = stringResource(R.string.cutout_title),
+                        description = stringResource(R.string.cutout_retry_hint, PosterCutout.status),
+                        isSelected = false,
+                        onSelect = {
+                            PosterCutout.resetFailures()
+                            Toast.makeText(context, PosterCutout.status, Toast.LENGTH_SHORT).show()
+                        }
+                    )
                 }
                 item(key = "theme-glass-transparency") {
                     Spacer(modifier = Modifier.height(8.dp))

@@ -355,4 +355,17 @@
     <string name="wallpaper_blur">Wallpaper blur</string>
     <string name="glass_transparency">Glass transparency</string>
     <string name="wallpaper_failed">Couldn\'t use that image</string>
+    <string name="home">Home</string>
+    <string name="home_apps">Apps</string>
+    <string name="home_all_apps">All apps</string>
+    <string name="home_new_releases">New releases</string>
+    <string name="home_app_library">App library</string>
+    <string name="home_apps_count">%d apps</string>
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Good night</string>
+    <string name="app_launch_failed">Couldn\'t open this app</string>
+    <string name="cutout_title">AI poster cutout</string>
+    <string name="cutout_retry_hint">Press to retry. Status: %s</string>
 </resources>

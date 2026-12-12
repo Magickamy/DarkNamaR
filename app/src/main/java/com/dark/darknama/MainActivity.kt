@@ -117,6 +117,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // As the home app, every press of the remote's Home key lands here.
+        if (intent.hasCategory(android.content.Intent.CATEGORY_HOME)) homePresses++
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATE, false)) {
             ViewModelProvider(this)[UpdateViewModel::class.java].openUpdate()
         }
@@ -124,6 +126,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_UPDATE = "com.dark.darknama.OPEN_UPDATE"
+        /** Counts Home-key presses delivered while the launcher is already running. */
+        var homePresses by androidx.compose.runtime.mutableIntStateOf(0)
     }
 }
 
@@ -185,7 +189,18 @@ fun MainScreen(
     val automaticChecks by updates.automaticChecks.collectAsState()
 
     LaunchedEffect(currentRoute, automaticChecks) {
-        if (currentRoute == AppScreens.Movies.route && automaticChecks) updates.checkAutomatically()
+        if ((currentRoute == AppScreens.Movies.route || currentRoute == AppScreens.Home.route) &&
+            automaticChecks) updates.checkAutomatically()
+    }
+    // Home key while running as the launcher: return to the Home screen (TV only).
+    val homePresses = MainActivity.homePresses
+    LaunchedEffect(homePresses) {
+        if (homePresses > 0 && isTv && currentRoute != null && currentRoute != AppScreens.Splash.route) {
+            navController.navigate(AppScreens.Home.route) {
+                popUpTo(AppScreens.Home.route) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
     }
     LaunchedEffect(updateState.upToDateNotice) {
         if (updateState.upToDateNotice) {
@@ -237,6 +252,7 @@ fun MainScreen(
         currentRoute == AppScreens.FontSettings.route -> AppScreens.FontSettings
         currentRoute == "settings" -> AppScreens.Settings
         currentRoute == "about" -> AppScreens.About
+        currentRoute == AppScreens.Home.route -> AppScreens.Home
         else -> AppScreens.screens.find { it.route == currentRoute } ?: AppScreens.Movies
     }
     
@@ -290,7 +306,7 @@ fun MainScreen(
                         // Scrolling TV sections own their vertical safe area; detail and
                         // settings screens retain the original inset.
                         .padding(vertical = if (currentRoute in listOf(
-                            AppScreens.Movies.route, AppScreens.Series.route,
+                            AppScreens.Home.route, AppScreens.Movies.route, AppScreens.Series.route,
                             AppScreens.Search.route, AppScreens.LiveTv.route,
                             AppScreens.Favorites.route, AppScreens.Country.route
                         )) 0.dp else 24.dp)

@@ -109,8 +109,8 @@ fun SidebarNavigation(
                             navController.navigate(screen.route) {
                                 launchSingleTop = true
                                 restoreState = true
-                                // Movies is the TV root; splash was removed from the stack.
-                                popUpTo(AppScreens.Movies.route) { saveState = true }
+                                // Home is the TV root; splash was removed from the stack.
+                                popUpTo(AppScreens.Home.route) { saveState = true }
                             }
                         }
                     },
