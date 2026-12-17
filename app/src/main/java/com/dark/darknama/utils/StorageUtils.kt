@@ -68,23 +68,23 @@ object StorageUtils {
         if (file.exists()) throw IOException("Unable to remove synchronized local data.")
     }
 
-    internal fun favoritesForSync(context: Context, accountId: String): List<FavoriteItem> {
+    internal fun favoritesForSync(context: Context, accountId: String?): List<FavoriteItem> {
         return readSyncFile(context, "favorites.json", accountId)
             ?.let { savedJson.decodeFromString<List<FavoriteItem>>(it) } ?: emptyList()
     }
 
-    internal fun favoriteGroupsForSync(context: Context, accountId: String): List<FavoriteGroup> {
+    internal fun favoriteGroupsForSync(context: Context, accountId: String?): List<FavoriteGroup> {
         return readSyncFile(context, "favorite_groups.json", accountId)
             ?.let { Json.decodeFromString<List<FavoriteGroup>>(it) }
             ?: listOf(FavoriteGroup(id = "default", name = "Favorites", isDefault = true))
     }
 
-    internal fun playbackForSync(context: Context, accountId: String): List<PlaybackRecord> {
+    internal fun playbackForSync(context: Context, accountId: String?): List<PlaybackRecord> {
         return readSyncFile(context, PLAYBACK_HISTORY_FILE, accountId)
             ?.let { Json.decodeFromString<List<PlaybackRecord>>(it) } ?: emptyList()
     }
 
-    internal fun watchedForSync(context: Context, accountId: String): List<WatchedEpisode> {
+    internal fun watchedForSync(context: Context, accountId: String?): List<WatchedEpisode> {
         return readSyncFile(context, "watched_episodes.json", accountId)
             ?.let { Json.decodeFromString<List<WatchedEpisode>>(it) } ?: emptyList()
     }
@@ -213,7 +213,7 @@ object StorageUtils {
         }
     }
 
-    internal     @Synchronized
+    @Synchronized
     internal fun applySyncedFavorite(context: Context, accountId: String, entityId: String, payload: String?, deleted: Boolean) {
         val parts = entityId.split(':', limit = 2)
         require(parts.size == 2)
@@ -397,8 +397,7 @@ object StorageUtils {
             
             val jsonString = Json.encodeToString(movie)
             val fileName = "movie_${movie.id}.json"
-            val file = File(context.filesDir, fileName)
-            file.writeText(jsonString)
+            val file = File(context.filesDir, fileName)            file.writeText(jsonString)
             Log.d(TAG, "Movie saved to file: $fileName")
         } catch (e: Exception) {
             Log.e(TAG, "Error saving movie to file", e)
@@ -797,7 +796,6 @@ object StorageUtils {
     // Live TV favorite channels
     // ---------------------------------------------------------------
     private const val FAVORITE_CHANNELS_FILE = "favorite_channels.json"
-
     fun loadFavoriteChannels(context: Context): List<FavoriteChannel> {
         return try {
             val file = File(context.filesDir, FAVORITE_CHANNELS_FILE)
