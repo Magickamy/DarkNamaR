@@ -45,6 +45,33 @@ val resolvedVersionCode: Int = (project.findProperty("appVersionCode") as String
         (major * 10000) + (minor * 100) + patch
     }
 
+/**
+ * Release builds must use the repository's configured permanent signing key.
+ * Debug/unit-test builds remain runnable without release credentials.
+ */
+val releaseSigningPropertiesFile = rootProject.file("key.properties")
+val releaseSigningProperties = Properties()
+if (releaseSigningPropertiesFile.isFile) {
+    releaseSigningProperties.load(FileInputStream(releaseSigningPropertiesFile))
+}
+val releaseStoreFile = file(releaseSigningProperties.getProperty("storeFile") ?: "keystore.jks")
+val releaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+if (releaseTaskRequested) {
+    require(releaseSigningPropertiesFile.isFile) {
+        "Release signing is not configured: key.properties is missing."
+    }
+    listOf("storePassword", "keyPassword", "keyAlias", "storeFile").forEach { property ->
+        require(!releaseSigningProperties.getProperty(property).isNullOrBlank()) {
+            "Release signing is not configured: '$property' is missing from key.properties."
+        }
+    }
+    require(releaseStoreFile.isFile) {
+        "Release signing keystore does not exist: ${releaseStoreFile.absolutePath}"
+    }
+}
+
 android {
     namespace = "com.dark.darknama"
     compileSdk = 36
@@ -78,16 +105,10 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePropertiesFile = rootProject.file("key.properties")
-            val keystoreProperties = Properties()
-            if (keystorePropertiesFile.exists()) {
-                keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-            }
-            
-            keyAlias = keystoreProperties.getProperty("keyAlias") ?: ""
-            keyPassword = keystoreProperties.getProperty("keyPassword") ?: ""
-            storeFile = file(keystoreProperties.getProperty("storeFile") ?: "keystore.jks")
-            storePassword = keystoreProperties.getProperty("storePassword") ?: ""
+            keyAlias = releaseSigningProperties.getProperty("keyAlias") ?: ""
+            keyPassword = releaseSigningProperties.getProperty("keyPassword") ?: ""
+            storeFile = releaseStoreFile
+            storePassword = releaseSigningProperties.getProperty("storePassword") ?: ""
         }
     }
 
@@ -95,18 +116,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Move keystoreProperties declaration to correct scope
-            val keystorePropertiesFile = rootProject.file("key.properties")
-            val keystoreProperties = Properties()
-            if (keystorePropertiesFile.exists()) {
-                keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-            }
-            val storeFilePath = keystoreProperties.getProperty("storeFile") ?: "keystore/debug.keystore"
-            signingConfig = if (file(storeFilePath).exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
