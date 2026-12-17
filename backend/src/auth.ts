@@ -114,8 +114,9 @@ export async function verifyGoogleAccessToken(
 ): Promise<{ sub: string; email?: string; name?: string }> {
   if (!accessToken || accessToken.length > 8192) throw new HttpError(400, "bad_access_token");
   let tokenInfo: {
-    audience?: string; issued_to?: string; user_id?: string; sub?: string;
-    expires_in?: string | number; scope?: string;
+    // Google tokeninfo has legacy names and newer OAuth token claim aliases.
+    audience?: string; issued_to?: string; aud?: string; azp?: string;
+    user_id?: string; sub?: string; expires_in?: string | number; scope?: string;
   };
   try {
     const url = new URL("https://oauth2.googleapis.com/tokeninfo");
@@ -129,10 +130,13 @@ export async function verifyGoogleAccessToken(
   }
 
   const allowed = env.GOOGLE_CLIENT_IDS.split(",").map((s) => s.trim()).filter(Boolean);
-  const audience = tokenInfo.audience ?? tokenInfo.issued_to;
+  // For modern access-token introspection, aud can identify the resource while
+  // azp identifies the OAuth client that requested the token. Prefer azp.
+  // Legacy tokeninfo responses expose issued_to/audience instead.
+  const clientId = tokenInfo.azp ?? tokenInfo.issued_to ?? tokenInfo.audience ?? tokenInfo.aud;
   const googleSubject = tokenInfo.user_id ?? tokenInfo.sub;
   const expiresIn = Number(tokenInfo.expires_in);
-  if (!audience || !allowed.includes(audience)) throw new HttpError(401, "bad_audience");
+  if (!clientId || !allowed.includes(clientId)) throw new HttpError(401, "bad_audience");
   if (!googleSubject || !Number.isFinite(expiresIn) || expiresIn <= 0) {
     throw new HttpError(401, "invalid_google_token");
   }
