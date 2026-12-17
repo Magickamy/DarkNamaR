@@ -455,6 +455,7 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
     var syncStatus by remember { mutableStateOf<com.dark.darknama.core.sync.SyncStatus?>(null) }
     var accountDevices by remember { mutableStateOf<List<com.dark.darknama.core.account.PlatformDevice>>(emptyList()) }
     var syncBusy by remember { mutableStateOf(false) }
+    var connecting by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(ProfileStore.localName(context)) }
     var code by remember { mutableStateOf<GoogleDeviceCode?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -476,29 +477,52 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
     }
 
     fun startSignIn() {
+        if (connecting) return
         job = scope.launch {
+            connecting = true
             message = null
             try {
-                val deviceCode = GoogleAuth.requestCode()
-                code = deviceCode
-                val authorization = GoogleAuth.awaitAuthorization(context, deviceCode)
-                if (authorization != null) {
-                    ProfileStore.saveGoogle(context, authorization.profile)
+                // A Google profile is already authenticated at this point. Reuse its
+                // refresh-backed access token to create the platform account session;
+                // do not silently start a second device-code flow.
+                val existingGoogleToken = if (signedIn) {
+                    withContext(Dispatchers.IO) { GoogleAuth.accessToken(context) }
+                } else null
+
+                if (existingGoogleToken != null) {
+                    PlatformAccount.signIn(context, existingGoogleToken)
                     CloudSync.onSignedIn(context)
-                    onChanged()
-                    tick++
-                    PlatformAccount.signIn(context, authorization.accessToken)
                     com.dark.darknama.core.sync.SyncScheduler.enqueue(context)
+                    syncStatus = com.dark.darknama.core.sync.SyncEngine.status(context)
+                    accountDevices = PlatformAccount.devices(context)
                     message = context.getString(R.string.profile_account_connected)
                     tick++
+                    onChanged()
                 } else {
-                    message = context.getString(R.string.profile_google_failed)
+                    val deviceCode = GoogleAuth.requestCode()
+                    code = deviceCode
+                    val authorization = GoogleAuth.awaitAuthorization(context, deviceCode)
+                    if (authorization != null) {
+                        PlatformAccount.signIn(context, authorization.accessToken)
+                        ProfileStore.saveGoogle(context, authorization.profile)
+                        CloudSync.onSignedIn(context)
+                        onChanged()
+                        tick++
+                        com.dark.darknama.core.sync.SyncScheduler.enqueue(context)
+                        syncStatus = com.dark.darknama.core.sync.SyncEngine.status(context)
+                        accountDevices = PlatformAccount.devices(context)
+                        message = context.getString(R.string.profile_account_connected)
+                        tick++
+                    } else {
+                        message = context.getString(R.string.profile_google_failed)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 message = e.message ?: context.getString(R.string.profile_google_failed)
             } finally {
+                connecting = false
                 code = null
             }
         }
@@ -601,8 +625,8 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!platformSignedIn && GoogleAuth.isConfigured) {
-                    Button(onClick = { startSignIn() }) {
-                        Text(stringResource(R.string.profile_account_connect))
+                    Button(onClick = { startSignIn() }, enabled = !connecting) {
+                        Text(stringResource(if (connecting) R.string.sync_status_loading else R.string.profile_account_connect))
                     }
                 }
                 Button(onClick = {
