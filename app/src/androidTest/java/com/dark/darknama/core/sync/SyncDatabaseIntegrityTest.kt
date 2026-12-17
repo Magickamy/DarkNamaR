@@ -18,7 +18,7 @@ class SyncDatabaseIntegrityTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun pendingEditsCoalesceWithoutSequenceGapsAndRemainAccountScopedAfterReopen() {
+    fun pendingEditsCoalesceWithoutSequenceGapsAndRemainAccountScopedAfterReopen() = kotlinx.coroutines.runBlocking {
         val name = "sync-integrity-${UUID.randomUUID()}.db"
         val first = Room.databaseBuilder(context, SyncDatabase::class.java, name).build()
         try {
@@ -107,7 +107,7 @@ class SyncDatabaseIntegrityTest {
     }
 
     @Test
-    fun recoveredJsonChangeAndRepeatedRecoveryProduceOneOutboxOperation() {
+    fun recoveredJsonChangeAndRepeatedRecoveryProduceOneOutboxOperation() = kotlinx.coroutines.runBlocking {
         val accountId = "crash-recovery-account"
         val favorites = AccountScopedFiles.file(context.filesDir, "favorites.json", accountId)
         val groups = AccountScopedFiles.file(context.filesDir, "favorite_groups.json", accountId)
@@ -137,7 +137,7 @@ class SyncDatabaseIntegrityTest {
     }
 
     @Test
-    fun recoveryAfterLocalDeletionCreatesTombstoneWithoutAllocatingSequenceGap() {
+    fun recoveryAfterLocalDeletionCreatesTombstoneWithoutAllocatingSequenceGap() = kotlinx.coroutines.runBlocking {
         val accountId = "delete-recovery-account"
         val favorites = AccountScopedFiles.file(context.filesDir, "favorites.json", accountId)
         favorites.writeText(
