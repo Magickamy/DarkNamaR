@@ -25,17 +25,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      # GitHub-hosted Ubuntu runners already include the Android SDK. Avoid
+      # downloading a second command-line tools package on every run.
+      - name: Ensure required Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -d "$ANDROID_HOME/platforms/android-36" ]] || missing+=("platforms;android-36")
+          [[ -d "$ANDROID_HOME/build-tools/36.0.0" ]] || missing+=("build-tools;36.0.0")
+          [[ -x "$ANDROID_HOME/platform-tools/adb" ]] || missing+=("platform-tools")
+          if (( ${#missing[@]} )); then
+            sdkmanager "${missing[@]}"
+          fi
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Permit trusted branch pushes to populate the cache; keep PR caches read-only.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Build APK and run unit tests
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew --build-cache :app:assembleDebug :app:testDebugUnitTest
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
