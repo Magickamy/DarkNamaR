@@ -14,7 +14,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Creating a release (and its tag for workflow_dispatch) requires write access.
     permissions:
       contents: write
     steps:
@@ -27,42 +26,32 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      # v3 requests the removed legacy `tools` SDK package by default.
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
 
       - name: Make gradlew executable
-        run: |
-          chmod +x gradlew
+        run: chmod +x gradlew
 
       - name: Make scripts executable
-        run: |
-          chmod +x scripts/*.sh
+        run: chmod +x scripts/*.sh
 
       - name: Validate Gradle Wrapper
-        run: |
-          ./scripts/verify-gradle-wrapper.sh
+        run: ./scripts/verify-gradle-wrapper.sh
         continue-on-error: true
         timeout-minutes: 5
 
       - name: Retry Gradle Wrapper Validation (if needed)
         run: |
-          echo "Checking if Gradle wrapper validation is needed..."
-          # If the previous step failed, try a manual validation approach
           if [ ! -f "gradle/wrapper/gradle-wrapper.jar.sha256" ]; then
-            echo "Gradle wrapper checksum missing, generating new one..."
             ./scripts/fix-gradle-wrapper.sh
-          else
-            echo "Gradle wrapper checksum already exists, continuing..."
           fi
         continue-on-error: true
 
       - name: Check Gradle Wrapper Validation Result
         run: |
           if [ ! -f "gradle/wrapper/gradle-wrapper.jar.sha256" ]; then
-            echo "Gradle wrapper checksum missing, generating new one..."
             cd gradle/wrapper
             sha256sum gradle-wrapper.jar > gradle-wrapper.jar.sha256
           fi
@@ -72,72 +61,100 @@ jobs:
         with:
           gradle-version: wrapper
 
-      - name: Decode Keystore
+      # A public release must never silently fall back to the ephemeral debug key.
+      - name: Validate and install release signing key
+        env:
+          KEY_STORE: ${{ secrets.KEY_STORE }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
         run: |
-          echo "${{ secrets.KEY_STORE }}" | base64 --decode > app/keystore.jks
-        continue-on-error: true
+          set -euo pipefail
+          for name in KEY_STORE KEY_STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required GitHub Actions secret $name is missing."
+              exit 1
+            fi
+          done
 
-      - name: Create keystore properties file
-        run: |
-          echo "storePassword=${{ secrets.KEY_STORE_PASSWORD }}" > key.properties
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> key.properties
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> key.properties
-          echo "storeFile=keystore.jks" >> key.properties
-        continue-on-error: true
-
-      # Forks normally have no signing secrets, which leaves an unreadable keystore behind.
-      # In that case drop it so the build falls back to debug signing instead of failing.
-      - name: Use debug signing if the keystore is missing or invalid
-        run: |
-          if ! keytool -list -keystore app/keystore.jks -storepass "${{ secrets.KEY_STORE_PASSWORD }}" >/dev/null 2>&1; then
-            echo "No valid release keystore - using debug signing."
-            rm -f app/keystore.jks key.properties
+          mkdir -p app
+          printf '%s' "$KEY_STORE" | base64 --decode > app/keystore.jks
+          if [[ ! -s app/keystore.jks ]]; then
+            echo "::error::Decoded release keystore is empty."
+            exit 1
           fi
 
-      # NOTE: this step MUST run before "Build APK" so the tag can be
-      # injected into the APK as versionName / versionCode.
+          keytool -list -keystore app/keystore.jks \
+            -storepass "$KEY_STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+          cat > key.properties <<EOF
+          storePassword=$KEY_STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=keystore.jks
+          EOF
+          echo "Release keystore and alias validated."
+
       - name: Get tag name
         id: get_tag
+        shell: bash
         run: |
-          if [[ $GITHUB_EVENT_NAME == 'workflow_dispatch' ]]; then
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
             TAG_NAME="${{ github.event.inputs.tag }}"
           else
             TAG_NAME="${GITHUB_REF#refs/tags/}"
           fi
+          if [[ ! "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Invalid release tag: $TAG_NAME"
+            exit 1
+          fi
           APP_VERSION_NAME="${TAG_NAME#v}"
-          APP_VERSION_NAME="${APP_VERSION_NAME#V}"
-          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
-          echo "APP_VERSION_NAME=$APP_VERSION_NAME" >> $GITHUB_ENV
-          echo "Tag name: $TAG_NAME"
-          echo "App version name: $APP_VERSION_NAME"
+          echo "TAG_NAME=$TAG_NAME" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$APP_VERSION_NAME" >> "$GITHUB_ENV"
 
       - name: Build APK
         shell: bash
         env:
-          # Optional: enable "Sign in with Google" for the launcher profile.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          # Preserve Gradle's exit code while surfacing compiler errors as check
-          # annotations. Raw job logs are not always available to PR reviewers.
-          set +e
+          set -o pipefail
           ./gradlew assembleRelease --stacktrace -x lint \
-            -PappVersionName="${APP_VERSION_NAME}" 2>&1 | tee release-build.log
-          result=${PIPESTATUS[0]}
-          set -e
-          if [ "$result" -ne 0 ]; then
-            grep -Ei '(^e: |^.* error:| FAILED|^FAILURE:|^.*Exception:)' release-build.log \
-              | head -60 | while IFS= read -r line; do
-                echo "::error::$line"
-              done || true
+            -PappVersionName="$APP_VERSION_NAME" 2>&1 | tee release-build.log
+
+      - name: Verify APK signature
+        shell: bash
+        env:
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-universal-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee signature.txt
+
+          EXPECTED_CERT="$(keytool -exportcert -keystore app/keystore.jks \
+            -storepass "$KEY_STORE_PASSWORD" -alias "$KEY_ALIAS" \
+            | openssl x509 -noout -fingerprint -sha256 \
+            | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {
+            gsub(":", "", $2); print tolower($2); exit
+          }' signature.txt)"
+          if [[ -z "$ACTUAL_CERT" || "$ACTUAL_CERT" != "$EXPECTED_CERT" ]]; then
+            echo "::error::APK certificate does not match the configured release keystore."
+            exit 1
           fi
-          exit "$result"
+          echo "APK signature matches the permanent release certificate."
 
       - name: Rename APK
         run: |
           mkdir -p release
           cp app/build/outputs/apk/release/app-universal-release.apk \
-             release/DarkNama-${TAG_NAME}-universal.apk
+            "release/DarkNama-${TAG_NAME}-universal.apk"
 
       - name: Create Release
         id: create_release
@@ -147,8 +164,7 @@ jobs:
           name: Release ${{ env.TAG_NAME }}
           draft: false
           prerelease: false
-          files: |
-            release/DarkNama-${{ env.TAG_NAME }}-universal.apk
+          files: release/DarkNama-${{ env.TAG_NAME }}-universal.apk
           body: |
             ## DarkNama Release ${{ env.TAG_NAME }}
 
@@ -159,11 +175,5 @@ jobs:
             - Improved performance and stability
             - New features and bug fixes
 
-            ### Download Options
-            - [Universal APK (all architectures)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/DarkNama-${{ env.TAG_NAME }}-universal.apk) - Compatible with all devices
-
-            ### Installation
-            1. Download the appropriate APK file for your device
-            2. Enable "Install from unknown sources" in your device settings
-            3. Open and install the APK
-            4. Launch DarkNama and enjoy your movies!
+            ### Download
+            - [Universal APK](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/DarkNama-${{ env.TAG_NAME }}-universal.apk)
