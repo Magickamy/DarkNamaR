@@ -148,10 +148,12 @@ object SyncRecorder {
         entityId: String,
         payload: String?,
         deleted: Boolean = false,
+        targetDao: SyncDao? = null,
     ): Boolean {
         val app = context.applicationContext
         val localClock = clockFor(app)
-        return SyncStore(SyncDatabase.get(app).dao(), accountId, localClock)
+        val dao = targetDao ?: SyncDatabase.get(app).dao()
+        return SyncStore(dao, accountId, localClock)
             .write(module, kind, entityId, payload, deleted)
     }
 
