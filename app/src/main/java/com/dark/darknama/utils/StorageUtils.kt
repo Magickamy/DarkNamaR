@@ -397,7 +397,8 @@ object StorageUtils {
             
             val jsonString = Json.encodeToString(movie)
             val fileName = "movie_${movie.id}.json"
-            val file = File(context.filesDir, fileName)            file.writeText(jsonString)
+            val file = File(context.filesDir, fileName)
+            file.writeText(jsonString)
             Log.d(TAG, "Movie saved to file: $fileName")
         } catch (e: Exception) {
             Log.e(TAG, "Error saving movie to file", e)
