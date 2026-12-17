@@ -126,16 +126,29 @@ jobs:
 
       - name: Verify APK signature
         shell: bash
+        env:
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-universal-release.apk"
           test -s "$APK"
-          apksigner verify --verbose --print-certs "$APK" | tee signature.txt
-          grep -q "Signer #1 certificate SHA-256 digest:" signature.txt
-          if grep -qi "CN=Android Debug" signature.txt; then
-            echo "::error::Debug-signed APKs are forbidden for releases."
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee signature.txt
+
+          EXPECTED_CERT="$(keytool -exportcert -keystore app/keystore.jks \
+            -storepass "$KEY_STORE_PASSWORD" -alias "$KEY_ALIAS" \
+            | openssl x509 -noout -fingerprint -sha256 \
+            | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {
+            gsub(":", "", $2); print tolower($2); exit
+          }' signature.txt)"
+          if [[ -z "$ACTUAL_CERT" || "$ACTUAL_CERT" != "$EXPECTED_CERT" ]]; then
+            echo "::error::APK certificate does not match the configured release keystore."
             exit 1
           fi
+          echo "APK signature matches the permanent release certificate."
 
       - name: Rename APK
         run: |
