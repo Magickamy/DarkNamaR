@@ -115,3 +115,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Upload built Worker bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: darknama-worker-bundle-${{ github.sha }}
+          path: backend/dist/worker.js
+          if-no-files-found: error
+          retention-days: 3
