@@ -49,11 +49,11 @@ internal object SyncReconciler {
         local: Map<String, String>,
     ) {
         local.forEach { (entityId, payload) ->
-            SyncRecorder.persistNow(context, accountId, module, kind, entityId, payload)
+            SyncRecorder.persistNow(context, accountId, module, kind, entityId, payload, targetDao = dao)
         }
         dao.liveEntities(accountId, module, kind).forEach { old ->
             if (old.entityId !in local) {
-                SyncRecorder.persistNow(context, accountId, module, kind, old.entityId, null, deleted = true)
+                SyncRecorder.persistNow(context, accountId, module, kind, old.entityId, null, deleted = true, targetDao = dao)
             }
         }
     }
