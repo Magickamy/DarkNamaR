@@ -96,25 +96,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -euo pipefail
-            APP_APK="$(find ci-apks -name 'app-debug.apk' -print -quit)"
-            TEST_APK="$(find ci-apks -name '*androidTest*.apk' -print -quit)"
-            test -n "$APP_APK" && test -n "$TEST_APK"
-            adb install -r "$APP_APK"
-            adb install -r "$TEST_APK"
-            adb shell am instrument -w -r com.dark.darknama.test/androidx.test.runner.AndroidJUnitRunner
-            adb shell am force-stop com.dark.darknama
-            adb shell monkey -p com.dark.darknama 1
-            for attempt in $(seq 1 15); do
-              if adb shell pidof com.dark.darknama >/dev/null 2>&1; then
-                echo "APP_LAUNCH_SMOKE_TEST=PASS"
-                exit 0
-              fi
-              sleep 1
-            done
-            echo "APP_LAUNCH_SMOKE_TEST=FAIL"
-            adb logcat -d -t 2000
-            exit 1
+            bash -euo pipefail -c "APP_APK=\$(find ci-apks -name app-debug.apk -print -quit); TEST_APK=\$(find ci-apks -name '*androidTest*.apk' -print -quit); test -n \"\$APP_APK\" && test -n \"\$TEST_APK\"; adb install -r \"\$APP_APK\"; adb install -r \"\$TEST_APK\"; adb shell am instrument -w -r com.dark.darknama.test/androidx.test.runner.AndroidJUnitRunner; adb shell am force-stop com.dark.darknama; adb shell monkey -p com.dark.darknama 1; for attempt in \$(seq 1 15); do if adb shell pidof com.dark.darknama >/dev/null 2>&1; then echo APP_LAUNCH_SMOKE_TEST=PASS; exit 0; fi; sleep 1; done; echo APP_LAUNCH_SMOKE_TEST=FAIL; adb logcat -d -t 2000; exit 1"
 
   backend:
     name: Backend tests and Worker build
