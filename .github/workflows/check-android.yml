@@ -70,14 +70,24 @@ jobs:
         with:
           name: darknama-test-apks-${{ github.sha }}
           path: ci-apks
+      - name: Cache emulator system image
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/emulator
+            ${{ env.ANDROID_HOME }}/system-images
+          key: ${{ runner.os }}-android-emulator-api35-google-apis-v1
       - name: Run instrumentation tests and launch app on emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
           ram-size: 4096
+          emulator-boot-timeout: 180
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
