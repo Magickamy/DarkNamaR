@@ -44,6 +44,32 @@ test("Google device-flow access token is verified by Google and bound to the con
   }
 });
 
+test("Google access token accepts modern azp claim when aud identifies a different resource", async () => {
+  installGoogleResponses(
+    { aud: "https://www.googleapis.com/", azp: "allowed-client", sub: "google-sub", expires_in: "3400" },
+    { sub: "google-sub", email_verified: false },
+  );
+  try {
+    assert.deepEqual(await verifyGoogleAccessToken(env, "google-access-token"), {
+      sub: "google-sub", email: undefined, name: undefined,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Google access token rejects an unapproved azp even when aud is present", async () => {
+  installGoogleResponses(
+    { aud: "allowed-client", azp: "other-client", sub: "google-sub", expires_in: "3400" },
+    { sub: "google-sub" },
+  );
+  try {
+    await assert.rejects(verifyGoogleAccessToken(env, "google-access-token"), /bad_audience/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Google access token rejects wrong audience, expired token, and mismatched userinfo subject", async () => {
   let seen = installGoogleResponses(
     { audience: "other-client", user_id: "google-sub", expires_in: "3400" },
