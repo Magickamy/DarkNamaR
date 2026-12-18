@@ -1,0 +1,59 @@
+# Google Play Production Readiness
+
+This checklist is based on the current repository audit. Items marked **Console action** require the owner to complete them in Google Cloud Console or Play Console; this repository cannot submit those forms on the owner's behalf.
+
+## Repository work
+
+- [x] Target SDK is 36 (Android 16).
+- [x] Android application ID is `com.magickamy.liquid`.
+- [x] Google sign-in requests only `openid email profile`.
+- [x] YouTube authorization is separate and requests `youtube.readonly` only after user action.
+- [x] Account-scoped synchronization uses the existing Cloudflare Worker and D1 database.
+- [x] Backend has an authenticated `DELETE /v1/me` route.
+- [x] Client-side account deletion and server-side personal-data purge are being added in this branch.
+- [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content.
+- [x] In-app disclosure is added before the app directs users to Android Accessibility settings.
+- [ ] Verify all account deletion paths and server data purge with tests and a staging request.
+- [ ] Confirm the public privacy policy URL and monitored support email.
+- [ ] Publish an external account deletion request page. The in-app delete path alone is insufficient for Play listing compliance.
+- [ ] Review app behavior on a clean Android phone and Android TV install.
+
+## Data Safety inventory — verify against final release build
+
+Known data handled by the code:
+- Account identifiers: Google subject; verified email and profile name when provided.
+- Device or other IDs: app-generated device ID, device model/name, platform and session metadata.
+- App activity: favorites, favorite groups, playback position/duration/completion, watched episodes.
+- App information and settings: selected theme, player/subtitle/font/home settings, profile display name, manual weather city and coordinates.
+- Optional YouTube: read-only subscription/video requests; credentials and cache remain on device.
+- Approximate location: coarse IP-based location lookup for weather; manual city selection is also supported.
+- Local audio: Android media access for local playback; local media is not uploaded by account sync.
+
+Do not submit this inventory unchanged without checking the final dependency manifest, network behavior, SDK disclosures, and actual production configuration. Confirm whether any third-party SDK or service collects diagnostics, crash data, analytics, or other identifiers.
+
+## Google OAuth Console actions
+
+1. Confirm the production project and OAuth brand are owned by the developer.
+2. Verify every domain used by the home page, privacy policy, terms, and authorized origins/redirects in Search Console.
+3. Set the OAuth audience to External and publish the app to Production.
+4. Remove the obsolete `drive.file` scope from Data Access.
+5. Keep `openid`, `email`, and `profile`; add `youtube.readonly` only for the optional YouTube feature.
+6. Submit YouTube scope verification if Google classifies it as sensitive for this project. Include a short screen recording showing the separate user-initiated YouTube connection and read-only feature.
+7. Test both basic account sign-in and optional YouTube authorization with a non-test account after verification/publication.
+
+## Google Play Console actions
+
+1. Upload the signed AAB from the release workflow.
+2. Complete App access, Ads, Content rating, Target audience, Data Safety and Data deletion sections accurately.
+3. Complete the AccessibilityService declaration. Do not mark Liquid as an accessibility tool; it is a TV launcher utility. Explain the narrow Home-key filtering use and provide the in-app disclosure flow.
+4. Add the public privacy policy URL and external account deletion URL.
+5. Complete store listing assets and descriptions, then use Internal testing before requesting Production access.
+6. Review pre-launch report, crashes, ANRs, device compatibility and Android TV listing/quality requirements.
+7. Submit the production release only after all policy declarations and review assets are ready.
+
+## External actions that cannot be completed from this repository
+
+- Google Cloud OAuth brand/domain verification and scope submission.
+- Google Play Console declarations, store listing, app upload and production submission.
+- Public hosting of the privacy policy and deletion request page until the owner confirms the final website URL and support email.
+- Production Cloudflare Worker deployment; the current Worker deployment must be reviewed and then explicitly deployed after the tested code is ready.
