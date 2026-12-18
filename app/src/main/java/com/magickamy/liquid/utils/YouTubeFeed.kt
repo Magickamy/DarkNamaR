@@ -30,10 +30,9 @@ data class YouTubeVideo(
 )
 
 /**
- * YouTube suggestions through Google's official YouTube Data API, using the Google account you
- * signed in with (read-only). These rows are the fallback: when SmartTube's own home channels are
- * readable (see [SmartTubeChannels]) the Home screen shows those instead. Every video plays in
- * SmartTube.
+ * YouTube video metadata through Google's official YouTube Data API using a separate read-only
+ * OAuth grant. Play builds open videos in the official YouTube app; Full builds retain SmartTube
+ * integration where available.
  */
 object YouTubeFeed {
     private const val API = "https://www.googleapis.com/youtube/v3"
@@ -178,11 +177,12 @@ object YouTubeFeed {
         try { context.packageManager.getPackageInfo(it, 0); true } catch (_: Exception) { false }
     }
 
-    /** Plays [video] in SmartTube (or whichever app handles YouTube links if SmartTube is missing). */
+    /** Opens videos in official YouTube on Play; Full keeps its existing SmartTube preference. */
     fun open(context: Context, video: YouTubeVideo) {
         remember(context, video)
         val uri = Uri.parse("https://www.youtube.com/watch?v=${video.id}")
-        val pkg = smartTubePackage(context)
+        val pkg = if (com.magickamy.liquid.BuildConfig.IS_PLAY) "com.google.android.youtube"
+            else smartTubePackage(context)
         val withPackage = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply {
             if (pkg != null) setPackage(pkg)
         }
