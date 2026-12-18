@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.magickamy.liquid.navigation.AppScreens
-import com.magickamy.liquid.ui.theme.Button
-import com.magickamy.liquid.ui.theme.GlassCard
 
 @Composable
 fun PlayHomeScreen(navController: NavController) {
@@ -34,7 +34,7 @@ fun PlayHomeScreen(navController: NavController) {
         Text("Your personal audio library", style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Button(onClick = { navController.navigate(AppScreens.Podcasts.route) },
                     modifier = Modifier.fillMaxWidth()) {
