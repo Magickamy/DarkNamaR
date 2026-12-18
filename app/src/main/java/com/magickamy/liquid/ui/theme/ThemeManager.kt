@@ -36,6 +36,8 @@ class ThemeManager(private val context: Context) {
         SyncRecorder.preference(context, "theme", syncPayload(settings))
     }
 
+    internal fun currentSyncPayload(): String = syncPayload(loadThemeSettings())
+
     private fun syncPayload(settings: ThemeSettings): String {
         val json = JSONObject()
             .put("theme_mode", settings.themeMode.name)
