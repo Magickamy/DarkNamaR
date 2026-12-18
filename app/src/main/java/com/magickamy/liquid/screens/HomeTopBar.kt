@@ -115,8 +115,9 @@ fun HomeTopBar(navController: NavController, onApps: () -> Unit) {
     val context = LocalContext.current
     val isTv = remember(context) { DeviceUtils.isTv(context) }
     var profileTick by remember { mutableIntStateOf(0) }
-    val greetingName = remember(profileTick) { ProfileStore.greetingName(context) }
-    val picture = remember(profileTick) { ProfileStore.googlePicture(context) }
+    val profileChanges = ProfileStore.changes
+    val greetingName = remember(profileTick, profileChanges) { ProfileStore.greetingName(context) }
+    val picture = remember(profileTick, profileChanges) { ProfileStore.googlePicture(context) }
     var showProfile by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
     LaunchedEffect(HomeEvents.profileRequests) {
