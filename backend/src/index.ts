@@ -8,6 +8,20 @@ async function readJson(req: Request): Promise<any> {
   try { return text ? JSON.parse(text) : {}; } catch { throw new HttpError(400, "bad_json"); }
 }
 
+export async function purgeAccountData(env: Pick<Env, "DB">, userId: string): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM entities WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM sync_cursors WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM devices WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM user_counters WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM device_codes WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM identities WHERE user_id=?").bind(userId),
+    env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId),
+  ]);
+}
+
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const p = url.pathname;
@@ -32,17 +46,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (p === "/v1/me" && m === "DELETE") {
     // Purge account-linked data, credentials and identifiers. A later Google sign-in creates a new account.
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM entities WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM sync_cursors WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM devices WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM passkeys WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM user_counters WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM device_codes WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM identities WHERE user_id=?").bind(auth.userId),
-      env.DB.prepare("DELETE FROM users WHERE id=?").bind(auth.userId),
-    ]);
+    await purgeAccountData(env, auth.userId);
     return json({ ok: true });
   }
   if (p === "/v1/devices" && m === "GET") {
