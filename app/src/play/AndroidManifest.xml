@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" tools:node="remove" />
     <queries>
+        <package android:name="com.google.android.youtube" />
         <package android:name="org.smarttube.stable" tools:node="remove" />
         <package android:name="org.smarttube.beta" tools:node="remove" />
         <package android:name="app.smarttube.fdroid" tools:node="remove" />
