@@ -22,8 +22,8 @@ The weather feature can estimate a coarse location from your public IP address u
 ### Local media and app data
 The app may access audio files you select or make available through Android media permissions for local playback. Local media files are not uploaded to Liquid's account backend by the synchronization feature. Other local settings and cached content may remain on your device after you delete your Liquid account.
 
-### Accessibility service on Android TV
-The optional Home button service uses Android AccessibilityService only to filter the remote's Home key and open Liquid; holding Home opens Android Settings. After a reboot, it may bring Liquid to the foreground once during the first three minutes. It is not designed to read screen content, inspect text, collect accessibility events or transmit accessibility data. You can enable or disable it in Android Accessibility settings. The app provides an in-app disclosure before directing you to those settings.
+### Accessibility service
+The Google Play distribution does not include an AccessibilityService. A separately distributed full build may include an optional Android TV Home button service; that service is not part of the Play app described by this policy.
 
 ## How we use data
 We use the data above to authenticate your account, synchronize the data you select across your devices, display your profile, provide optional YouTube-based rows, provide weather information, maintain security sessions, and troubleshoot service operation.
