@@ -52,6 +52,20 @@ class ThemeManager(private val context: Context) {
         return json.toString()
     }
 
+    internal fun resetSyncedSettings() {
+        prefs.edit {
+            putString("theme_mode", ThemeMode.SYSTEM.name)
+            putInt("primary_color", defaultPrimaryColor.toArgb())
+            putInt("secondary_color", defaultSecondaryColor.toArgb())
+            putString("visual_style", VisualStyle.LIQUID_GLASS.name)
+            remove("wallpaper_source")
+            putFloat("wallpaper_blur", 0.35f)
+            putFloat("wallpaper_dim", 0f)
+            putFloat("glass_transparency", 0.5f)
+        }
+        remoteChanges++
+    }
+
     internal fun applySynced(context: Context, payload: String) {
         val json = JSONObject(payload)
         val mode = ThemeMode.entries.firstOrNull { it.name == json.optString("theme_mode") } ?: ThemeMode.SYSTEM
