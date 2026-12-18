@@ -88,6 +88,7 @@ fun AppNavigation(
         composable(AppScreens.Home.route) { entry -> TvDestination(entry) {
             if (BuildConfig.IS_PLAY) PlayHomeScreen(navController) else HomeScreen(navController = navController, bannerViewModel = requireNotNull(bannerViewModel))
         } }
+        if (!BuildConfig.IS_PLAY) {
         composable(AppScreens.Movies.route) { entry -> TvDestination(entry) {
             MoviesScreen(viewModel = requireNotNull(moviesViewModel), navController = navController)
         } }
@@ -100,6 +101,7 @@ fun AppNavigation(
         composable(AppScreens.LiveTv.route) { entry -> TvDestination(entry) {
             LiveTvScreen(viewModel = requireNotNull(liveTvViewModel), navController = navController)
         } }
+        }
         composable(AppScreens.Podcasts.route) { entry -> TvDestination(entry) {
             PodcastsScreen(navController = navController, audioPlayer = audioPlayerViewModel)
         } }
@@ -107,11 +109,13 @@ fun AppNavigation(
             AudioPlayerScreen(onBack = { navController.popBackStack() }, viewModel = audioPlayerViewModel)
         } }
         composable(AppScreens.Settings.route) { entry -> TvDestination(entry) {
-            SettingsScreen(onThemeSettingsChanged, onFontSettingsChanged, navController)
+            if (BuildConfig.IS_PLAY) PlaySettingsScreen(navController) else SettingsScreen(onThemeSettingsChanged, onFontSettingsChanged, navController)
         } }
+        if (!BuildConfig.IS_PLAY) {
         composable(AppScreens.Favorites.route) { entry -> TvDestination(entry) {
             FavoritesScreen(navController)
         } }
+        }
         composable(AppScreens.About.route) { entry -> TvDestination(entry) {
             AboutScreen(navController)
         } }
@@ -121,12 +125,14 @@ fun AppNavigation(
         composable(AppScreens.LiqueedSettings.route) { entry -> TvDestination(entry) {
             LiqueedSettingsScreen(navController)
         } }
+        if (!BuildConfig.IS_PLAY) {
         composable(AppScreens.PlayerSettings.route) { entry -> TvDestination(entry) {
             PlayerSettingsScreen(navController)
         } }
         composable(AppScreens.ServerSettings.route) { entry -> TvDestination(entry) {
             ServerSettingsScreen(navController)
         } }
+        }
         composable(AppScreens.FontSettings.route) { entry -> TvDestination(entry) {
             FontSettingsScreen(navController, onFontSettingsChanged)
         } }
@@ -148,6 +154,7 @@ fun AppNavigation(
                 CountryScreen(entry.arguments?.getString("countryId")?.toIntOrNull() ?: 0,
                     viewModel = countryViewModel, navController = navController)
             }
+        }
         }
     }
 }
