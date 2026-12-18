@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import com.magickamy.liquid.ui.theme.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -460,6 +461,9 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(ProfileStore.localName(context)) }
     var code by remember { mutableStateOf<GoogleDeviceCode?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showHomeDisclosure by remember { mutableStateOf(false) }
+    val isTv = remember(context) { DeviceUtils.isTv(context) }
     var job by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -689,6 +693,9 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                         }
                     }
                 }) { Text(stringResource(R.string.profile_google_signout)) }
+                TextButton(onClick = { showDeleteConfirmation = true }, enabled = !connecting && !syncBusy) {
+                    Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80))
+                }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
             }
         } else if (pending != null) {
@@ -707,6 +714,11 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                 Text(stringResource(R.string.profile_google_not_configured), color = Color(0xFFFFB46B), fontSize = 13.sp)
             }
             message?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp) }
+            if (isTv) {
+                TextButton(onClick = { showHomeDisclosure = true }) {
+                    Text(stringResource(R.string.home_button_setup))
+                }
+            }
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(24) }, singleLine = true,
                 label = { Text(stringResource(R.string.profile_name_label)) },
@@ -728,4 +740,65 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
             }
         }
     }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { if (!connecting) showDeleteConfirmation = false },
+            title = { Text(stringResource(R.string.profile_delete_account_title)) },
+            text = { Text(stringResource(R.string.profile_delete_account_message)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !connecting,
+                    onClick = {
+                        job = scope.launch {
+                            connecting = true
+                            message = null
+                            try {
+                                PlatformAccount.deleteAccount(context)
+                                ProfileStore.signOutGoogle(context)
+                                onChanged()
+                                tick++
+                                message = context.getString(R.string.profile_account_deleted)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                message = e.message ?: context.getString(R.string.profile_delete_account_failed)
+                            } finally {
+                                connecting = false
+                                showDeleteConfirmation = false
+                            }
+                        }
+                    }
+                ) { Text(stringResource(R.string.delete), color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }, enabled = !connecting) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showHomeDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showHomeDisclosure = false },
+            title = { Text(stringResource(R.string.home_button_disclosure_title)) },
+            text = { Text(stringResource(R.string.home_button_disclosure_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showHomeDisclosure = false
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }) { Text(stringResource(R.string.home_button_open_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHomeDisclosure = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+}
 }
