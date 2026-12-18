@@ -107,7 +107,6 @@ object WeatherRepository {
             .putFloat("manual_lat", city.latitude).putFloat("manual_lon", city.longitude)
             .putLong("weather_at", 0L).apply()
         changes++
-        CloudSync.schedulePush(context)
     }
 
     internal fun notifyChanged() { changes++ }
