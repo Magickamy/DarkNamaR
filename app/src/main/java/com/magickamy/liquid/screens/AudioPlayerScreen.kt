@@ -135,11 +135,14 @@ fun AudioPlayerScreen(
                             contentPadding = PaddingValues(vertical = 2.dp),
                         ) {
                             items(upNext, key = { it.queueId }) { entry ->
-                                QueueCard(
-                                    entry = entry,
-                                    onClick = { viewModel.playQueuedTrack(entry.track.mediaId) },
-                                    onRemove = { viewModel.removeQueueItem(entry.queueId) },
-                                )
+                                BoxWithConstraints {
+                                    QueueCard(
+                                        entry = entry,
+                                        modifier = Modifier.size(minOf(104.dp, maxHeight)),
+                                        onClick = { viewModel.playQueuedTrack(entry.track.mediaId) },
+                                        onRemove = { viewModel.removeQueueItem(entry.queueId) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -345,9 +348,9 @@ private fun EmptyPlayerCard(connected: Boolean, error: String?, onBack: () -> Un
 }
 
 @Composable
-private fun QueueCard(entry: AudioQueueEntry, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun QueueCard(entry: AudioQueueEntry, modifier: Modifier = Modifier, onClick: () -> Unit, onRemove: () -> Unit) {
     Box(
-        modifier = Modifier.width(104.dp).aspectRatio(1f)
+        modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF202329))
             .clickable(onClick = onClick),
