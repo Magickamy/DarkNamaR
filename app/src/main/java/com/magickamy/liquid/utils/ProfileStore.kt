@@ -32,6 +32,11 @@ object ProfileStore {
         SyncRecorder.profile(context, normalized)
     }
 
+    internal fun resetSyncedSettings(context: Context) {
+        prefs(context).edit().remove(KEY_NAME).apply()
+        changes++
+    }
+
     internal fun profileForSync(context: Context): Map<String, String> =
         mapOf("local_name" to JSONObject().put("local_name", localName(context)).toString())
 
