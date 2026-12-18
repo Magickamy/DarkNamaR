@@ -16,7 +16,6 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] In-app disclosure is added before the app directs users to Android Accessibility settings.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
 - [ ] Confirm the public privacy policy URL and monitored support email.
-- [ ] Publish the privacy policy and external account-deletion request page on an owner-approved public domain.
 - [ ] Publish an external account deletion request page. The in-app delete path alone is insufficient for Play listing compliance.
 - [ ] Review app behavior on a clean Android phone and Android TV install.
 
