@@ -132,6 +132,7 @@ fun PlayHomeScreen(navController: NavController) {
                     } else {
                         OutlinedButton(onClick = {
                             GoogleAuth.disconnectYouTube(context)
+                            YouTubeFeed.clearLocalData(context)
                             connected = false
                             popular = emptyList()
                             subscriptions = emptyList()
