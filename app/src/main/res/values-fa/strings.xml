@@ -379,6 +379,15 @@
     <string name="home_minutes_left">%d دقیقه مانده</string>
     <string name="profile_google_signin">ورود با گوگل</string>
     <string name="profile_google_signout">خروج</string>
+    <string name="profile_delete_account">حذف حساب</string>
+    <string name="profile_delete_account_title">حساب Liquid حذف شود؟</string>
+    <string name="profile_delete_account_message">این کار حساب Liquid، علاقه‌مندی‌های همگام‌شده، سابقه پخش، تنظیمات، نشست دستگاه‌ها و اطلاعات حساب را برای همیشه از سرورهای ما حذف می‌کند و قابل بازگشت نیست. ممکن است داده‌های محلی برنامه روی این دستگاه باقی بمانند.</string>
+    <string name="profile_account_deleted">حساب Liquid و اطلاعات سروری آن حذف شدند.</string>
+    <string name="profile_delete_account_failed">حذف حساب انجام نشد. دوباره تلاش کنید.</string>
+    <string name="home_button_setup">تنظیم دکمه Home کنترل</string>
+    <string name="home_button_disclosure_title">درباره سرویس دکمه Home</string>
+    <string name="home_button_disclosure_message">Liquid فقط از AccessibilityService اندروید برای تشخیص کلید Home کنترل و باز کردن Liquid استفاده می‌کند. محتوای صفحه یا متن‌ها را نمی‌خواند، داده‌های دسترس‌پذیری را جمع‌آوری نمی‌کند و چیزی به سرور ارسال نمی‌کند. نگه‌داشتن Home تنظیمات اندروید را باز می‌کند. هر زمان بخواهید می‌توانید این سرویس را در تنظیمات دسترس‌پذیری غیرفعال کنید.</string>
+    <string name="home_button_open_settings">باز کردن تنظیمات دسترس‌پذیری</string>
     <string name="profile_google_code_hint">در گوشی یا رایانه خود %1$s را باز کنید و این کد را وارد کنید:</string>
     <string name="profile_google_waiting">در انتظار تأیید…</string>
     <string name="profile_google_failed">ورود کامل نشد. دوباره تلاش کنید.</string>
