@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag to create release for (e.g., v5.0.0)'
         required: true
-        default: 'v5.0.0'
+        default: 'v5.1.0'
 
 jobs:
   build:
@@ -132,7 +132,7 @@ jobs:
           # Preserve Gradle's exit code while surfacing compiler errors as check
           # annotations. Raw job logs are not always available to PR reviewers.
           set +e
-          ./gradlew assembleRelease --stacktrace -x lint \
+          ./gradlew assembleRelease bundleRelease --stacktrace -x lint \
             -PappVersionName="${APP_VERSION_NAME}" 2>&1 | tee release-build.log
           result=${PIPESTATUS[0]}
           set -e
@@ -149,6 +149,8 @@ jobs:
           mkdir -p release
           cp app/build/outputs/apk/release/app-universal-release.apk \
              release/Liquid-${TAG_NAME}.apk
+          cp app/build/outputs/bundle/release/app-release.aab \
+             release/Liquid-${TAG_NAME}.aab
 
       - name: Create Release
         id: create_release
@@ -160,6 +162,7 @@ jobs:
           prerelease: false
           files: |
             release/Liquid-${{ env.TAG_NAME }}.apk
+            release/Liquid-${{ env.TAG_NAME }}.aab
           body: |
             ## Liquid Release ${{ env.TAG_NAME }}
 
@@ -171,7 +174,8 @@ jobs:
             - New features and bug fixes
 
             ### Download Options
-            - [Universal APK (all architectures)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/Liquid-${{ env.TAG_NAME }}.apk) - Compatible with all devices
+            - [Universal APK (all architectures)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/Liquid-${{ env.TAG_NAME }}.apk) - Direct installation
+            - [Android App Bundle (AAB)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/Liquid-${{ env.TAG_NAME }}.aab) - Google Play upload
 
             ### Installation
             1. Download the appropriate APK file for your device
