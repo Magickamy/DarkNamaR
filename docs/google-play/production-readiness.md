@@ -15,7 +15,7 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] YouTube authorization is separate and requests `youtube.readonly` only after user action.
 - [x] Account-scoped synchronization uses the existing Cloudflare Worker and D1 database.
 - [x] Backend has an authenticated `DELETE /v1/me` route.
-- [x] Client-side account deletion and server-side personal-data purge are being added in this branch.
+- [x] Client-side account deletion and server-side personal-data purge are implemented in this branch.
 - [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content in the `full` flavor.
 - [x] The Play flavor removes the Home-key AccessibilityService and the related video-player activity from its merged manifest.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
