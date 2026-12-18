@@ -781,7 +781,7 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                             }
                         }
                     }
-                ) { Text(stringResource(R.string.delete), color = Color(0xFFFF8A80)) }
+                ) { Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmation = false }, enabled = !connecting) {
