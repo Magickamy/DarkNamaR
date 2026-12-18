@@ -52,6 +52,7 @@ object SyncEngine {
         val app = context.applicationContext
         val accountId = PlatformAccount.accountId(app) ?: return@withLock
         val dao = SyncDatabase.get(app).dao()
+        prepareAccountSettingsScope(app, accountId)
 
         val initialCursor = dao.state(accountId, KEY_CURSOR)?.toLongOrNull() ?: 0L
         val download = PlatformAccount.syncRequest(app, accountId, JSONObject()
@@ -131,6 +132,18 @@ object SyncEngine {
         dao.putState(SyncStateRow(accountId, KEY_LAST_SUCCESS, System.currentTimeMillis().toString()))
         dao.putState(SyncStateRow(accountId, KEY_ERROR, ""))
         if (dao.pendingCount(accountId) > 0) SyncScheduler.enqueue(app)
+    }
+
+    private fun prepareAccountSettingsScope(context: Context, accountId: String) {
+        val prefs = context.getSharedPreferences("platform_sync_settings_scope", Context.MODE_PRIVATE)
+        val previous = prefs.getString("account_id", null)
+        if (previous != null && previous != accountId) {
+            ThemeManager(context).resetSyncedSettings()
+            HomeSettings.resetSyncedSettings(context)
+            WeatherRepository.resetSyncedSettings(context)
+            ProfileStore.resetSyncedSettings(context)
+        }
+        if (previous != accountId) prefs.edit().putString("account_id", accountId).commit()
     }
 
     suspend fun status(context: Context): SyncStatus {
