@@ -698,8 +698,10 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                         }
                     }
                 }) { Text(stringResource(R.string.profile_google_signout)) }
-                TextButton(onClick = { showDeleteConfirmation = true }, enabled = !connecting && !syncBusy) {
-                    Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80))
+                if (platformSignedIn) {
+                    TextButton(onClick = { showDeleteConfirmation = true }, enabled = !connecting && !syncBusy) {
+                        Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80))
+                    }
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
             }
@@ -805,5 +807,4 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
             }
         )
     }
-}
 }
