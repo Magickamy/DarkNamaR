@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.magickamy.liquid.feature.podcasts.data.AudioTrackEntity
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,7 +100,7 @@ fun PodcastsScreen(
         if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
             audioPlayer.scanDeviceMusic()
         }
-        if (state.results.isEmpty()) viewModel.search("top podcasts")
+        if (state.results.isEmpty()) viewModel.loadRecommendations()
     }
 
     Column(
@@ -134,10 +136,11 @@ fun PodcastsScreen(
             PodcastEpisodesPanel(
                 show = selectedShow,
                 episodes = state.episodes,
+                episodeStates = state.episodeStates,
                 isSubscribed = state.subscriptions.any { it.feedKey == selectedShow.feedKey },
                 loading = state.busyFeedUrl == selectedShow.feedUrl,
                 onBack = viewModel::closeShow,
-                onPlay = { episode, ordered -> audioPlayer.playPodcastEpisode(episode, selectedShow, ordered) },
+                onPlay = { episode, ordered -> viewModel.recordInteraction(selectedShow, "PLAY"); audioPlayer.playPodcastEpisode(episode, selectedShow, ordered) },
                 onFollow = { viewModel.follow(selectedShow) },
                 onRemove = { viewModel.unsubscribe(selectedShow.feedKey) },
                 onRefresh = { viewModel.refresh(selectedShow) },
@@ -261,6 +264,23 @@ fun PodcastsScreen(
                         }
                     }
                 }
+                if (state.history.isNotEmpty()) {
+                    item { SectionHeading("History", state.history.size) }
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(state.history, key = { "history-${it.episode.episodeKey}" }) { item ->
+                                PodcastHistoryCard(item) {
+                                    audioPlayer.playPodcastEpisode(
+                                        item.episode,
+                                        item.show,
+                                        listOf(item.episode),
+                                        if (item.state.completed) 0L else item.state.positionMs,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 item { SectionHeading(stringResource(R.string.podcasts_recommended), state.results.size) }
                 if (state.results.isEmpty()) {
                     item {
@@ -278,6 +298,7 @@ fun PodcastsScreen(
                                     result = result,
                                     loading = feedUrl != null && state.busyFeedUrl == feedUrl,
                                     onOpen = { viewModel.openSearchResult(result) },
+                                    onDismiss = { viewModel.dismissRecommendation(result) },
                                 )
                             }
                         }
@@ -298,6 +319,7 @@ fun PodcastsScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(categories) { (label, query) ->
                             PodcastCategorySquareCard(label) {
+                                viewModel.recordTopicInterest(query)
                                 viewModel.setQuery(query)
                                 viewModel.search()
                             }
@@ -305,6 +327,29 @@ fun PodcastsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PodcastHistoryCard(item: com.magickamy.liquid.feature.podcasts.data.PodcastHistoryItem, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(156.dp).aspectRatio(1f)
+            .liqueedSurface(RoundedCornerShape(20.dp), Liqueed.Control)
+            .clickable(onClick = onClick).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        AsyncImage(model = item.episode.imageUrl ?: item.show.imageUrl, contentDescription = null,
+            modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(13.dp)), contentScale = ContentScale.Crop)
+        Text(item.episode.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.show.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val total = item.episode.durationSec?.times(1000L) ?: 0L
+        if (total > 0L) {
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = (item.state.positionMs.toFloat() / total).coerceIn(0f, 1f),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -335,6 +380,7 @@ private fun PodcastSearchSquareCard(
     result: PodcastSearchResult,
     loading: Boolean,
     onOpen: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     Column(
         modifier = Modifier.width(156.dp).aspectRatio(1f)
@@ -346,8 +392,14 @@ private fun PodcastSearchSquareCard(
         AsyncImage(model = result.artworkUrl, contentDescription = null,
             modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(13.dp)),
             contentScale = ContentScale.Crop)
-        Text(result.title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(result.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton(onClick = onDismiss, modifier = Modifier.size(26.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Not interested",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
+            }
+        }
         Text(result.author.orEmpty(), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -392,6 +444,7 @@ private fun MusicFolderTrackRow(track: AudioTrackEntity, onClick: () -> Unit) {
 private fun ColumnScope.PodcastEpisodesPanel(
     show: PodcastEntity,
     episodes: List<PodcastEpisodeEntity>,
+    episodeStates: Map<String, com.magickamy.liquid.feature.podcasts.data.PodcastEpisodeStateEntity>,
     isSubscribed: Boolean,
     loading: Boolean,
     onBack: () -> Unit,
@@ -497,7 +550,12 @@ private fun ColumnScope.PodcastEpisodesPanel(
                         )
                     }
                     LiqueedButton(onClick = { onPlay(episode, orderedEpisodes) }) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.audio_play))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            if (episodeStates[episode.episodeKey]?.let { it.positionMs > 0L || it.completed } != true) {
+                                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(Color(0xFFFF9800)))
+                            }
+                            Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.audio_play))
+                        }
                     }
                 }
             }
