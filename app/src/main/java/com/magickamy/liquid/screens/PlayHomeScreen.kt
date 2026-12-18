@@ -44,6 +44,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.magickamy.liquid.navigation.AppScreens
 import com.magickamy.liquid.utils.GoogleAuth
+import com.magickamy.liquid.utils.HomeSettings
 import com.magickamy.liquid.utils.GoogleDeviceCode
 import com.magickamy.liquid.utils.YouTubeFeed
 import com.magickamy.liquid.utils.YouTubeVideo
@@ -59,6 +60,9 @@ fun PlayHomeScreen(navController: NavController) {
     var status by remember { mutableStateOf<String?>(null) }
     var popular by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
     var subscriptions by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
+    var bannerSource by remember { mutableStateOf(HomeSettings.bannerSource(context)) }
+    val featuredVideos = if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS)
+        subscriptions else popular
 
     LaunchedEffect(GoogleAuth.youtubeGrantVersion, connected) {
         connected = GoogleAuth.hasYouTube(context)
@@ -138,9 +142,26 @@ fun PlayHomeScreen(navController: NavController) {
             }
         }
 
-        if (connected && popular.isNotEmpty()) {
+        if (connected) {
             item {
-                val featured = popular.first()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("YouTube banner source", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            bannerSource = HomeSettings.BannerSource.YOUTUBE_SUGGESTED
+                            HomeSettings.setBannerSource(context, bannerSource)
+                        }) { Text(if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUGGESTED) "• Popular" else "Popular") }
+                        TextButton(onClick = {
+                            bannerSource = HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS
+                            HomeSettings.setBannerSource(context, bannerSource)
+                        }) { Text(if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS) "• Subscriptions" else "Subscriptions") }
+                    }
+                }
+            }
+        }
+        if (connected && featuredVideos.isNotEmpty()) {
+            item {
+                val featured = featuredVideos.first()
                 Card(Modifier.fillMaxWidth().clickable { YouTubeFeed.open(context, featured) }) {
                     Column {
                         AsyncImage(model = featured.thumbnail, contentDescription = null,
