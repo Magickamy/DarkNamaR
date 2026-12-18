@@ -15,6 +15,10 @@ import androidx.work.workDataOf
 import com.magickamy.liquid.core.account.DeviceIdentity
 import com.magickamy.liquid.core.account.PlatformAccount
 import com.magickamy.liquid.utils.StorageUtils
+import com.magickamy.liquid.utils.HomeSettings
+import com.magickamy.liquid.utils.WeatherRepository
+import com.magickamy.liquid.utils.ProfileStore
+import com.magickamy.liquid.ui.theme.ThemeManager
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -233,8 +237,15 @@ object SyncEngine {
                 StorageUtils.applySyncedWatchedEpisode(context, accountId, row.entityId, row.payload, row.deleted)
             "video" to "progress" ->
                 StorageUtils.applySyncedPlaybackProgress(context, accountId, row.entityId, row.payload, row.deleted)
-            "prefs" to "setting" ->
-                StorageUtils.applySyncedPreference(context, accountId, row.entityId, row.payload, row.deleted)
+            "prefs" to "setting" -> when (row.entityId) {
+                "theme" -> if (!row.deleted) ThemeManager(context).applySynced(row.payload ?: throw IOException("Missing theme payload."))
+                "home" -> if (!row.deleted) HomeSettings.applySynced(context, row.payload ?: throw IOException("Missing Home settings payload."))
+                "weather" -> if (!row.deleted) WeatherRepository.applySynced(context, row.payload ?: throw IOException("Missing weather payload."))
+                else -> StorageUtils.applySyncedPreference(context, accountId, row.entityId, row.payload, row.deleted)
+            }
+            "account" to "profile" -> if (row.entityId == "local_name" && !row.deleted) {
+                ProfileStore.applySynced(context, row.payload ?: throw IOException("Missing profile payload."))
+            }
         }
     }
 }
