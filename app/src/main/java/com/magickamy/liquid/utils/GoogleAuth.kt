@@ -181,6 +181,9 @@ object GoogleAuth {
         TokenStore.clear(context, YOUTUBE_REFRESH_KEY)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(YOUTUBE_SCOPES_KEY)
+            .putString(LEGACY_SCOPES_KEY,
+                (getString(LEGACY_SCOPES_KEY, "") ?: "").split(' ')
+                    .filter { it != YOUTUBE_SCOPE }.joinToString(" "))
             .apply()
         youtubeGrantVersion++
     }
