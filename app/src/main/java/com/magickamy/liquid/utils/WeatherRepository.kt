@@ -116,7 +116,6 @@ object WeatherRepository {
             .remove("manual_city").remove("manual_lat").remove("manual_lon")
             .putLong("weather_at", 0L).putLong("location_at", 0L).apply()
         changes++
-        CloudSync.schedulePush(context)
     }
 
     /** City search for the Settings picker (Open-Meteo geocoding, no key). Blocking: call off the main thread. */
