@@ -1,6 +1,5 @@
 package com.magickamy.liquid
 
-import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -87,6 +86,7 @@ import com.magickamy.liquid.utils.StorageUtils
 import com.magickamy.liquid.data.model.FontSettings
 import com.magickamy.liquid.data.repository.ServerSwitchEvents
 import com.magickamy.liquid.utils.DeviceUtils
+import com.magickamy.liquid.utils.OrientationSettings
 import kotlinx.coroutines.flow.collect
 
 class MainActivity : ComponentActivity() {
