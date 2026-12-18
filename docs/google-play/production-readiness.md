@@ -4,6 +4,8 @@ This checklist is based on the current repository audit. Items marked **Console 
 
 ## Repository work
 
+- [ ] Verify documented distribution rights for every movie/series stream, IPTV channel, poster, artwork and promotional image surfaced by the app. Do not submit until rights or licenses are documented.
+
 - [x] Target SDK is 36 (Android 16).
 - [x] Release workflow builds a signed universal APK and a signed Android App Bundle (AAB).
 - [x] Android application ID is `com.magickamy.liquid`.
@@ -53,6 +55,8 @@ Do not submit this inventory unchanged without checking the final dependency man
 7. Submit the production release only after all policy declarations and review assets are ready.
 
 ## External actions that cannot be completed from this repository
+
+- Confirm that every third-party media source and displayed artwork is licensed for the intended territories and use. Google Play prohibits apps that infringe copyright or encourage unauthorized streaming/downloads.
 
 - Google Cloud OAuth brand/domain verification and scope submission.
 - Google Play Console declarations, store listing, app upload and production submission.
