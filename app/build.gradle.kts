@@ -91,6 +91,18 @@ android {
         }
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("full") {
+            dimension = "distribution"
+            buildConfigField("boolean", "IS_PLAY", "false")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "IS_PLAY", "true")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -112,8 +124,10 @@ android {
     applicationVariants.all {
         outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            if (buildType.name == "release") {
+            if (buildType.name == "release" && flavorName == "full") {
                 output.outputFileName = "app-universal-release.apk"
+            } else if (buildType.name == "release" && flavorName == "play") {
+                output.outputFileName = "app-play-release.apk"
             }
         }
     }
