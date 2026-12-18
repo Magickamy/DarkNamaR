@@ -594,6 +594,11 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     }
                 }
             }
+            if (isTv) {
+                TextButton(onClick = { showHomeDisclosure = true }) {
+                    Text(stringResource(R.string.home_button_setup))
+                }
+            }
             Text(
                 stringResource(if (platformSignedIn) R.string.profile_account_connected else R.string.profile_account_not_connected),
                 color = Color.White.copy(alpha = 0.7f),
