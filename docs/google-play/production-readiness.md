@@ -4,18 +4,20 @@ This checklist is based on the current repository audit. Items marked **Console 
 
 ## Repository work
 
-- [ ] Verify documented distribution rights for every movie/series stream, IPTV channel, poster, artwork and promotional image surfaced by the app. Do not submit until rights or licenses are documented.
+- [x] Add a dedicated `play` product flavor that excludes movie/series catalogues, their search/detail routes, IPTV routes, TV listings permission, and the standalone video player activity. The `full` flavor retains the existing feature set.
+- [ ] Verify rights for all podcast feeds and artwork included in any curated/recommended catalogue; user-added RSS feeds and local media remain user-selected content.
 
 - [x] Target SDK is 36 (Android 16).
-- [x] Release workflow builds a signed universal APK and a signed Android App Bundle (AAB).
+- [x] GitHub Release workflow produces only the signed `full` APK.
+- [x] Separate manual workflow builds a signed `play` AAB and stores it only as a private GitHub Actions artifact; it does not create a GitHub Release.
 - [x] Android application ID is `com.magickamy.liquid`.
 - [x] Google sign-in requests only `openid email profile`.
 - [x] YouTube authorization is separate and requests `youtube.readonly` only after user action.
 - [x] Account-scoped synchronization uses the existing Cloudflare Worker and D1 database.
 - [x] Backend has an authenticated `DELETE /v1/me` route.
 - [x] Client-side account deletion and server-side personal-data purge are being added in this branch.
-- [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content.
-- [x] In-app disclosure is added before the app directs users to Android Accessibility settings.
+- [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content in the `full` flavor.
+- [x] The Play flavor removes the Home-key AccessibilityService and the related video-player activity from its merged manifest.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
 - [ ] Confirm the public privacy policy URL and monitored support email.
 - [ ] Publish an external account deletion request page. The in-app delete path alone is insufficient for Play listing compliance.
@@ -46,9 +48,9 @@ Do not submit this inventory unchanged without checking the final dependency man
 
 ## Google Play Console actions
 
-1. Upload the signed AAB from the release workflow.
+1. Run **Build Google Play AAB** manually on the reviewed branch and upload the signed `play` AAB artifact to Play Console.
 2. Complete App access, Ads, Content rating, Target audience, Data Safety and Data deletion sections accurately.
-3. Complete the AccessibilityService declaration. Do not mark Liquid as an accessibility tool; it is a TV launcher utility. Explain the narrow Home-key filtering use and provide the in-app disclosure flow.
+3. Confirm the Play AAB merged manifest does not declare an AccessibilityService. Do not declare the Play build as an accessibility tool.
 4. Add the public privacy policy URL and external account deletion URL.
 5. Complete store listing assets and descriptions, then use Internal testing before requesting Production access.
 6. Review pre-launch report, crashes, ANRs, device compatibility and Android TV listing/quality requirements.
