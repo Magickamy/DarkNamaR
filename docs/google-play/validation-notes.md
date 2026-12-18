@@ -1,6 +1,7 @@
 # Validation notes
 
-- The AAB-only workflow change previously passed Android build, unit tests, backend tests and emulator instrumentation.
-- The first full policy-readiness run exposed unescaped apostrophes in two Android string resources. The affected `remote's` text was escaped in both English and Persian resources.
-- Re-run the full Verification workflow on the latest PR head before merging.
-- Release bundle generation itself is not part of the Verification workflow; the manual Build and Release workflow remains responsible for producing the signed APK and AAB after merge.
+- The original account-deletion and policy-readiness changes passed backend tests and Worker build in the recorded Verification run.
+- Android CI now builds both `fullDebug` and `playDebug`; unit and emulator instrumentation tests run against `fullDebug`.
+- The signed Play AAB is built separately by the manual **Build Google Play AAB** workflow and is not part of GitHub Releases.
+- Re-run Verification on the latest PR head before merging.
+- Inspect the final Play AAB and merged manifest before uploading it to Play Console.
