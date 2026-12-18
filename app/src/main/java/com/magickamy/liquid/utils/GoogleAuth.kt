@@ -1,6 +1,9 @@
 package com.magickamy.liquid.utils
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.magickamy.liquid.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -25,6 +28,9 @@ data class GoogleDeviceCode(
 
 /** Google device authorization for Android TV and limited-input devices. */
 object GoogleAuth {
+    var youtubeGrantVersion by mutableIntStateOf(0)
+        private set
+
     private const val DEVICE_CODE_URL = "https://oauth2.googleapis.com/device/code"
     private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
     private const val USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
@@ -141,6 +147,7 @@ object GoogleAuth {
             .apply()
         cachedYouTubeToken = token.accessToken
         cachedYouTubeTokenExpiry = System.currentTimeMillis() + token.expiresInSeconds * 1000L - 60_000L
+        youtubeGrantVersion++
         return true
     }
 
@@ -204,6 +211,7 @@ object GoogleAuth {
                     if (youtube) {
                         cachedYouTubeToken = null
                         cachedYouTubeTokenExpiry = 0L
+                        youtubeGrantVersion++
                     } else {
                         cachedBaseToken = null
                         cachedBaseTokenExpiry = 0L
@@ -233,6 +241,7 @@ object GoogleAuth {
         cachedYouTubeTokenExpiry = 0L
         TokenStore.clear(context, BASE_REFRESH_KEY)
         TokenStore.clear(context, YOUTUBE_REFRESH_KEY)
+        youtubeGrantVersion++
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
