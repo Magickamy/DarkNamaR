@@ -174,6 +174,17 @@ object GoogleAuth {
         return dedicated || legacy
     }
 
+    /** Revoke only the optional YouTube grant; keep the Liquid/Google account session intact. */
+    fun disconnectYouTube(context: Context) {
+        cachedYouTubeToken = null
+        cachedYouTubeTokenExpiry = 0L
+        TokenStore.clear(context, YOUTUBE_REFRESH_KEY)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(YOUTUBE_SCOPES_KEY)
+            .apply()
+        youtubeGrantVersion++
+    }
+
     /** Base identity token used to establish the Liquid account session. */
     fun accessToken(context: Context): String? =
         refreshedAccessToken(context, BASE_REFRESH_KEY, youtube = false)
