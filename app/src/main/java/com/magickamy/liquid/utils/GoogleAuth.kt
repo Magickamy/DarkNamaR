@@ -131,6 +131,7 @@ object GoogleAuth {
         if (token.refreshToken.isNotBlank()) TokenStore.save(context, BASE_REFRESH_KEY, token.refreshToken)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(BASE_SCOPES_KEY, token.scopes)
+            .remove(LEGACY_SCOPES_KEY)
             .apply()
         cachedBaseToken = token.accessToken
         cachedBaseTokenExpiry = System.currentTimeMillis() + token.expiresInSeconds * 1000L - 60_000L
@@ -159,6 +160,7 @@ object GoogleAuth {
             TokenStore.load(context, BASE_REFRESH_KEY)?.let {
                 TokenStore.save(context, YOUTUBE_REFRESH_KEY, it)
                 prefs.edit().putString(YOUTUBE_SCOPES_KEY, oldScopes).apply()
+                youtubeGrantVersion++
             }
         }
     }
