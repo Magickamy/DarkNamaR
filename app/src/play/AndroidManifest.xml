@@ -11,7 +11,9 @@
         <package android:name="com.liskovsoft.smarttubetv.beta" tools:node="remove" />
         <package android:name="com.google.android.apps.bard" tools:node="remove" />
     </queries>
-    <application android:usesCleartextTraffic="false">
+    <application
+        android:usesCleartextTraffic="false"
+        tools:replace="android:usesCleartextTraffic">
         <service android:name=".HomeButtonService" tools:node="remove" />
         <activity android:name=".VideoPlayerActivity" tools:node="remove" />
     </application>
