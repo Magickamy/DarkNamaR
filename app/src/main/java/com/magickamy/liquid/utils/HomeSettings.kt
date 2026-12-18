@@ -12,7 +12,7 @@ object HomeSettings {
     /** Where the hero slider gets its banners. */
     enum class BannerSource { LATEST, YOUTUBE_SUGGESTED, YOUTUBE_SUBSCRIPTIONS }
 
-    /** Bumped whenever a setting changes (or is restored from the cloud) so the UI reloads. */
+    /** Bumped whenever a setting changes so the UI reloads. */
     var changes by mutableIntStateOf(0)
         private set
 
@@ -25,7 +25,6 @@ object HomeSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("banner_source", source.name).apply()
         changes++
-        CloudSync.schedulePush(context)
     }
 
     // ----- hero slider speed -----
