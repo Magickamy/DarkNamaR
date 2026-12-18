@@ -67,6 +67,12 @@ object HomeSettings {
 
     internal fun notifyChanged() { changes++ }
 
+    internal fun resetSyncedSettings(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("banner_source").remove("banner_interval_s").remove("row_order").apply()
+        changes++
+    }
+
     internal fun syncPayload(context: Context): String = JSONObject()
         .put("banner_source", bannerSource(context).name)
         .put("banner_interval_s", bannerIntervalSeconds(context).coerceIn(0, 600))
