@@ -121,6 +121,13 @@ object WeatherRepository {
         SyncRecorder.preference(context, "weather", syncPayload(context))
     }
 
+    internal fun resetSyncedSettings(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("manual_city").remove("manual_lat").remove("manual_lon")
+            .putLong("weather_at", 0L).putLong("location_at", 0L).apply()
+        changes++
+    }
+
     internal fun syncPayload(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val city = prefs.getString("manual_city", null)
