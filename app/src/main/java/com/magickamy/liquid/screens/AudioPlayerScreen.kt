@@ -118,7 +118,7 @@ fun AudioPlayerScreen(
                 ) {
                     PlayerInfoPanel(
                         state = state,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 960.dp).aspectRatio(16f / 9f),
                         onAddToQueue = viewModel::addCurrentToQueue,
                         onToggle = viewModel::togglePlayPause,
                         onPrevious = viewModel::skipPrevious,
@@ -137,7 +137,6 @@ fun AudioPlayerScreen(
                             items(upNext, key = { it.queueId }) { entry ->
                                 QueueCard(
                                     entry = entry,
-                                    selected = false,
                                     onClick = { viewModel.playQueuedTrack(entry.track.mediaId) },
                                     onRemove = { viewModel.removeQueueItem(entry.queueId) },
                                 )
@@ -346,7 +345,7 @@ private fun EmptyPlayerCard(connected: Boolean, error: String?, onBack: () -> Un
 }
 
 @Composable
-private fun QueueCard(entry: AudioQueueEntry, selected: Boolean, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun QueueCard(entry: AudioQueueEntry, onClick: () -> Unit, onRemove: () -> Unit) {
     Box(
         modifier = Modifier.width(104.dp).aspectRatio(1f)
             .clip(RoundedCornerShape(18.dp))
