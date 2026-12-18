@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val themeManager = ThemeManager(androidx.compose.ui.platform.LocalContext.current)
     var themeSettings by remember { mutableStateOf(themeManager.loadThemeSettings()) }
+    val remoteThemeChanges = ThemeManager.remoteChanges
     val context = androidx.compose.ui.platform.LocalContext.current
     var fontSettings by remember { mutableStateOf(StorageUtils.loadFontSettings(context)) }
 
@@ -172,7 +173,11 @@ fun MainApp() {
         }
     }
 
-    // Persist theme settings locally.
+    LaunchedEffect(remoteThemeChanges) {
+        themeSettings = themeManager.loadThemeSettings()
+    }
+
+    // Persist theme settings locally and enqueue the account-scoped sync snapshot.
     LaunchedEffect(themeSettings) {
         themeManager.saveThemeSettings(themeSettings)
     }
