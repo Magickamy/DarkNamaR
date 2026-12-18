@@ -454,7 +454,7 @@
     <string name="home_app_not_offered">این تلویزیون اجازه انتخاب برنامه صفحه اصلی را نمی‌دهد. از دکمه Home استفاده کنید.</string>
     <string name="home_app_note">Google TV معمولاً گزینه اول را نادیده می‌گیرد؛ از گزینه دوم استفاده کنید: فشار کوتاه Home برنامه DarkNama را باز می‌کند و نگه‌داشتن آن تنظیمات تلویزیون را. برای برگشت، از همان‌جا خاموشش کنید.</string>
     <string name="home_button_service_name">DarkNama Home button</string>
-    <string name="home_button_service_description">با فشردن Home روی کنترل، DarkNama باز می‌شود. فقط دکمه Home را بررسی می‌کند و صفحه را نمی‌خواند.</string>
+    <string name="home_button_service_description">با فشردن Home روی کنترل، Liquid باز می‌شود. فقط کلید Home را فیلتر می‌کند و به محتوای صفحه دسترسی ندارد.</string>
     <string name="tray_reorder">چیدمان برنامه‌ها</string>
     <string name="tray_reorder_done">انجام شد</string>
     <string name="tray_reorder_hint">روی یک برنامه OK بزنید تا برداشته شود، با چپ و راست جابه‌جایش کنید و دوباره OK بزنید.</string>
