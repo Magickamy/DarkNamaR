@@ -195,7 +195,10 @@ fun MainApp() {
     
     DarkNamaTheme(themeSettings, fontSettings) {
         MainScreen(
-            onThemeSettingsChanged = { themeSettings = it },
+            onThemeSettingsChanged = {
+                themeSettings = it
+                themeManager.recordThemeSettings(it)
+            },
             onFontSettingsChanged = { fontSettings = it }
         )
     }
