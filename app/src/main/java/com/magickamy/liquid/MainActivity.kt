@@ -96,11 +96,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Set default orientation to portrait for mobile/tablet
-        // For TV, we don't set orientation as it's typically fixed
-        if (!DeviceUtils.isTv(this)) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        // Apply the user's saved orientation preference on mobile; TV keeps system orientation.
+        OrientationSettings.apply(this)
         
         // One shared image loader tuned for TV: poster art is cached hard (the server's cache
         // headers would otherwise force re-downloads while scrolling) and decoded as RGB_565.
