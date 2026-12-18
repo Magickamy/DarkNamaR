@@ -69,7 +69,7 @@ class ThemeManager(private val context: Context) {
         remoteChanges++
     }
 
-    internal fun applySynced(context: Context, payload: String) {
+    internal fun applySynced(payload: String) {
         val json = JSONObject(payload)
         val mode = ThemeMode.entries.firstOrNull { it.name == json.optString("theme_mode") } ?: ThemeMode.SYSTEM
         val style = VisualStyle.fromStored(json.optString("visual_style"))
