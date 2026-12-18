@@ -21,7 +21,8 @@ class ThemeManager(private val context: Context) {
             private set
     }
     private val prefs: SharedPreferences = context.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
-    
+    @Volatile private var lastSyncedPayload: String? = null
+
     fun saveThemeSettings(settings: ThemeSettings) {
         prefs.edit {
             putString("theme_mode", settings.themeMode.name)
@@ -34,7 +35,11 @@ class ThemeManager(private val context: Context) {
             putFloat("wallpaper_dim", settings.wallpaperDim.coerceIn(0f, 1f))
             putFloat("glass_transparency", settings.glassTransparency.coerceIn(0f, 1f))
         }
-        SyncRecorder.preference(context, "theme", syncPayload(settings))
+        val payload = syncPayload(settings)
+        if (payload != lastSyncedPayload) {
+            lastSyncedPayload = payload
+            SyncRecorder.preference(context, "theme", payload)
+        }
     }
 
     internal fun currentSyncPayload(): String = syncPayload(loadThemeSettings())
@@ -63,6 +68,7 @@ class ThemeManager(private val context: Context) {
             putFloat("wallpaper_dim", 0f)
             putFloat("glass_transparency", 0.5f)
         }
+        lastSyncedPayload = syncPayload(ThemeSettings())
         remoteChanges++
     }
 
@@ -81,6 +87,7 @@ class ThemeManager(private val context: Context) {
         val source = json.optString("wallpaper_source", "")
         if (source.isNotBlank()) editor.putString("wallpaper_source", WallpaperSource.fromStored(source).name)
         editor.apply()
+        lastSyncedPayload = syncPayload(loadThemeSettings())
         remoteChanges++
     }
 
