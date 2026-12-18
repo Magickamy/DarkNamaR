@@ -149,11 +149,11 @@ fun PlayHomeScreen(navController: NavController) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
                             bannerSource = HomeSettings.BannerSource.YOUTUBE_SUGGESTED
-                            HomeSettings.setBannerSource(context, bannerSource)
+                            HomeSettings.setBannerSource(context, HomeSettings.BannerSource.YOUTUBE_SUGGESTED)
                         }) { Text(if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUGGESTED) "• Popular" else "Popular") }
                         TextButton(onClick = {
                             bannerSource = HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS
-                            HomeSettings.setBannerSource(context, bannerSource)
+                            HomeSettings.setBannerSource(context, HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS)
                         }) { Text(if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS) "• Subscriptions" else "Subscriptions") }
                     }
                 }
