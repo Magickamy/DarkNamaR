@@ -136,6 +136,7 @@ fun AppNavigation(
         composable(AppScreens.FontSettings.route) { entry -> TvDestination(entry) {
             FontSettingsScreen(navController, onFontSettingsChanged)
         } }
+        if (!BuildConfig.IS_PLAY) {
         composable(AppScreens.SingleMovie.route,
             arguments = listOf(navArgument("movieId") { defaultValue = "0" })) { entry ->
             TvDestination(entry) {
@@ -152,7 +153,7 @@ fun AppNavigation(
             arguments = listOf(navArgument("countryId") { defaultValue = "0" })) { entry ->
             TvDestination(entry) {
                 CountryScreen(entry.arguments?.getString("countryId")?.toIntOrNull() ?: 0,
-                    viewModel = countryViewModel, navController = navController)
+                    viewModel = requireNotNull(countryViewModel), navController = navController)
             }
         }
         }
