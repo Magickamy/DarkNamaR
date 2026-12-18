@@ -5,6 +5,7 @@ This checklist is based on the current repository audit. Items marked **Console 
 ## Repository work
 
 - [x] Target SDK is 36 (Android 16).
+- [x] Release workflow builds a signed universal APK and a signed Android App Bundle (AAB).
 - [x] Android application ID is `com.magickamy.liquid`.
 - [x] Google sign-in requests only `openid email profile`.
 - [x] YouTube authorization is separate and requests `youtube.readonly` only after user action.
@@ -15,6 +16,7 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] In-app disclosure is added before the app directs users to Android Accessibility settings.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
 - [ ] Confirm the public privacy policy URL and monitored support email.
+- [ ] Publish the privacy policy and external account-deletion request page on an owner-approved public domain.
 - [ ] Publish an external account deletion request page. The in-app delete path alone is insufficient for Play listing compliance.
 - [ ] Review app behavior on a clean Android phone and Android TV install.
 
