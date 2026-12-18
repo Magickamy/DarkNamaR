@@ -721,6 +721,11 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                 Text(stringResource(R.string.profile_google_not_configured), color = Color(0xFFFFB46B), fontSize = 13.sp)
             }
             message?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp) }
+            if (platformSignedIn) {
+                TextButton(onClick = { showDeleteConfirmation = true }, enabled = !connecting) {
+                    Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80))
+                }
+            }
             if (isTv) {
                 TextButton(onClick = { showHomeDisclosure = true }) {
                     Text(stringResource(R.string.home_button_setup))
