@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" tools:node="remove" />
+    <application android:usesCleartextTraffic="false">
+        <service android:name=".HomeButtonService" tools:node="remove" />
+        <activity android:name=".VideoPlayerActivity" tools:node="remove" />
+    </application>
+</manifest>
