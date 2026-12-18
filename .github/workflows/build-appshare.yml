@@ -132,7 +132,7 @@ jobs:
           # Preserve Gradle's exit code while surfacing compiler errors as check
           # annotations. Raw job logs are not always available to PR reviewers.
           set +e
-          ./gradlew assembleRelease bundleRelease --stacktrace -x lint \
+          ./gradlew assembleFullRelease --stacktrace -x lint \
             -PappVersionName="${APP_VERSION_NAME}" 2>&1 | tee release-build.log
           result=${PIPESTATUS[0]}
           set -e
@@ -147,10 +147,8 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/release/app-universal-release.apk \
+          cp app/build/outputs/apk/full/release/app-universal-release.apk \
              release/Liquid-${TAG_NAME}.apk
-          cp app/build/outputs/bundle/release/app-release.aab \
-             release/Liquid-${TAG_NAME}.aab
 
       - name: Create Release
         id: create_release
@@ -162,7 +160,6 @@ jobs:
           prerelease: false
           files: |
             release/Liquid-${{ env.TAG_NAME }}.apk
-            release/Liquid-${{ env.TAG_NAME }}.aab
           body: |
             ## Liquid Release ${{ env.TAG_NAME }}
 
@@ -175,7 +172,6 @@ jobs:
 
             ### Download Options
             - [Universal APK (all architectures)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/Liquid-${{ env.TAG_NAME }}.apk) - Direct installation
-            - [Android App Bundle (AAB)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/Liquid-${{ env.TAG_NAME }}.aab) - Google Play upload
 
             ### Installation
             1. Download the appropriate APK file for your device
