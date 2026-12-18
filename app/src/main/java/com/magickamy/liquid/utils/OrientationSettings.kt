@@ -2,6 +2,7 @@ package com.magickamy.liquid.utils
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 
 /** User-selected orientation policy for the mobile app. */
@@ -26,7 +27,9 @@ object OrientationSettings {
     fun apply(activity: Activity) = apply(activity, mode(activity))
 
     private fun apply(context: Context, mode: Mode) {
-        val activity = context as? Activity ?: return
+        var current = context
+        while (current !is Activity && current is ContextWrapper) current = current.baseContext
+        val activity = current as? Activity ?: return
         if (DeviceUtils.isTv(activity)) return
         activity.requestedOrientation = when (mode) {
             Mode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
