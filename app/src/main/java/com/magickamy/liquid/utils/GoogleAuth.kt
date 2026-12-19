@@ -154,8 +154,6 @@ object GoogleAuth {
         if (!token.scopes.split(' ').contains(YOUTUBE_SCOPE) || token.refreshToken.isBlank()) return false
         TokenStore.save(context, YOUTUBE_REFRESH_KEY, token.refreshToken)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(CLIENT_SECRET_KEY, code.clientSecret).apply()
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(YOUTUBE_SCOPES_KEY, token.scopes)
             .apply()
         cachedYouTubeToken = token.accessToken
