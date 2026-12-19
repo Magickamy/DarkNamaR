@@ -22,6 +22,9 @@ The weather feature can estimate a coarse location from your public IP address u
 ### Local media and app data
 The app may access audio files you select or make available through Android media permissions for local playback. Local media files are not uploaded to Liquid's account backend by the synchronization feature. Other local settings and cached content may remain on your device after you delete your Liquid account.
 
+### Podcasts and audiobooks
+Podcast search terms are sent to Apple's iTunes Search service. Audiobook discovery requests may be sent to the LibriVox catalogue. When you subscribe to or refresh a feed, Liquid requests the RSS feed directly from its publisher; streaming or downloading an episode contacts the publisher or the media host specified by that feed. These providers may receive your IP address and request metadata. Podcast subscriptions, feed and episode metadata, listening progress, history and recommendation signals are stored in the app's local database and are not uploaded to Liquid's account-sync backend. Downloaded audio remains on your device.
+
 ### Accessibility service
 The Google Play distribution does not include an AccessibilityService. A separately distributed full build may include an optional Android TV Home button service; that service is not part of the Play app described by this policy.
 
@@ -29,7 +32,7 @@ The Google Play distribution does not include an AccessibilityService. A separat
 We use the data above to authenticate your account, synchronize the data you select across your devices, display your profile, provide optional YouTube-based rows, provide weather information, maintain security sessions, and troubleshoot service operation.
 
 ## Sharing and service providers
-Liquid sends account and synchronization requests to its Cloudflare Worker and D1 database service over HTTPS. Optional Google sign-in and YouTube features communicate with Google. Weather features communicate with the IP geolocation provider and Open-Meteo. These providers process data under their own terms and privacy policies. Liquid does not sell personal data and does not use the data for advertising in the current application.
+Liquid sends account and synchronization requests to its Cloudflare Worker and D1 database service over HTTPS. Optional Google sign-in and YouTube features communicate with Google. Weather features communicate with ipwho.is (with ip-api.com as a fallback) and Open-Meteo. Podcast discovery uses Apple iTunes Search and LibriVox; feed and episode requests go directly to publishers or media hosts, which may receive your IP address and request metadata. These providers process data under their own terms and privacy policies. Liquid does not sell personal data and does not use the data for advertising in the current application.
 
 ## Data retention and deletion
 You can request deletion of your Liquid account from the profile screen in the app. Account deletion removes the account's synchronized entities, devices, sessions, identity association and account records from the Liquid backend. Local app files, locally cached media and locally stored settings may remain on your device; remove them by clearing app data or uninstalling the app. Google account permissions are separate from Liquid account deletion and can be reviewed or revoked in your Google Account security settings.
