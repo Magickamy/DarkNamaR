@@ -3,6 +3,9 @@ package com.magickamy.liquid.screens
 import com.magickamy.liquid.BuildConfig
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.magickamy.liquid.auth.GoogleAuthorizationActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -469,6 +472,53 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
     val isTv = remember(context) { DeviceUtils.isTv(context) }
     var job by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+    var mobileAuthPurpose by remember { mutableStateOf<String?>(null) }
+    val mobileAuthLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val purpose = mobileAuthPurpose
+        mobileAuthPurpose = null
+        val data = result.data
+        val token = data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ACCESS_TOKEN)
+        if (result.resultCode != android.app.Activity.RESULT_OK || token.isNullOrBlank()) {
+            message = data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ERROR)
+                ?: "Google authorization was cancelled."
+            connecting = false
+        } else {
+            val granted = data.getStringArrayExtra(GoogleAuthorizationActivity.EXTRA_GRANTED_SCOPES)?.toSet().orEmpty()
+            job = scope.launch {
+                try {
+                    when (purpose) {
+                        "base" -> {
+                            val profile = GoogleAuth.mobileProfile(token)
+                                ?: error("Google did not return your profile.")
+                            PlatformAccount.signIn(context, token)
+                            ProfileStore.saveGoogle(context, profile)
+                            com.magickamy.liquid.core.sync.SyncScheduler.enqueue(context)
+                            syncStatus = com.magickamy.liquid.core.sync.SyncEngine.status(context)
+                            accountDevices = PlatformAccount.devices(context)
+                            message = context.getString(R.string.profile_account_connected)
+                        }
+                        "youtube" -> {
+                            if (!granted.contains("https://www.googleapis.com/auth/youtube.readonly")) {
+                                error("YouTube read permission was not granted.")
+                            }
+                            GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
+                            message = context.getString(R.string.profile_youtube_connected)
+                        }
+                    }
+                    tick++
+                    onChanged()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = e.message ?: context.getString(R.string.profile_google_failed)
+                } finally {
+                    connecting = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(platformSignedIn, tick) {
         if (platformSignedIn) {
@@ -486,6 +536,15 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
 
     fun startSignIn() {
         if (connecting) return
+        if (!isTv) {
+            connecting = true
+            message = null
+            mobileAuthPurpose = "base"
+            mobileAuthLauncher.launch(GoogleAuthorizationActivity.createIntent(
+                context, listOf("openid", "email", "profile")
+            ))
+            return
+        }
         job = scope.launch {
             connecting = true
             message = null
@@ -536,6 +595,15 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
 
     fun startYouTubeAuthorization() {
         if (connecting) return
+        if (!isTv) {
+            connecting = true
+            message = null
+            mobileAuthPurpose = "youtube"
+            mobileAuthLauncher.launch(GoogleAuthorizationActivity.createIntent(
+                context, listOf("https://www.googleapis.com/auth/youtube.readonly")
+            ))
+            return
+        }
         job = scope.launch {
             connecting = true
             message = null
