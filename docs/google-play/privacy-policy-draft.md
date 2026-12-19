@@ -1,7 +1,7 @@
 # Liquid Privacy Policy
 
-**Status: draft — do not publish until the contact details and hosting URL are confirmed.**  
-**Last updated:** 18 December 2026
+**Status: implementation draft — final legal review and Play listing reconciliation required before submission.**  
+**Last updated:** 19 December 2026
 
 Liquid is an Android application for phones, tablets and Android TV. This notice describes the data practices visible in the current application and its Cloudflare account/synchronization backend.
 
@@ -14,10 +14,10 @@ When you choose to sign in, Google provides an account identifier and, where ava
 When you connect a Liquid account, the service processes a device identifier, device name/model, platform, session timestamps and data you choose to synchronize. This can include favorites and favorite groups, playback progress, watched episode state, profile display name, and supported app preferences such as theme, player, subtitle, font, home layout and manually selected weather city/coordinates. Sync data is associated with your Liquid account so it can be shared across your devices.
 
 ### YouTube
-YouTube access is optional and is requested separately only when you choose to connect YouTube. The app requests a separate, optional read-only YouTube authorization when you choose to connect YouTube. It uses the YouTube Data API to retrieve the region's most-popular videos and recent uploads from channels you subscribe to. Video metadata and thumbnails are displayed in Liquid; selecting a video opens its watch page in the official YouTube app (or the system's web handler if the app is unavailable). Liquid does not stream, download, or play YouTube video content. YouTube refresh tokens are stored on your device, and retrieved video/subscription metadata is cached locally for up to 29 days and then expires. Disconnecting YouTube clears Liquid's saved YouTube video and subscription metadata. This data is not part of Liquid's account synchronization payload. You can disconnect YouTube in Liquid or revoke the app's access in your Google Account settings.
+YouTube access is optional and is requested separately only when you choose to connect YouTube. The app requests a separate, optional read-only YouTube authorization when you choose to connect YouTube. It uses the YouTube Data API to retrieve the region's most-popular videos and recent uploads from channels you subscribe to. Video metadata and thumbnails are displayed in Liquid; selecting a video opens its watch page in the official YouTube app (or the system's web handler if the app is unavailable). Liquid does not stream, download, or play YouTube video content. YouTube refresh tokens are stored on your device, and retrieved video/subscription metadata and the recent-video history are stored locally for no longer than 29 days. Thumbnail images are loaded without persistent app image caching. Disconnecting YouTube revokes the OAuth grant and clears Liquid's saved YouTube video, subscription and history metadata. This data is not part of Liquid's account synchronization payload. You can disconnect YouTube in Liquid or revoke the app's access in your Google Account settings.
 
 ### Weather and approximate location
-The weather feature can estimate a coarse location from your public IP address using an IP geolocation provider, then request weather information from Open-Meteo using approximate coordinates. You may instead choose a city manually. Manual city and coordinates may be synchronized to your Liquid account when account sync is enabled. The app does not request Android precise or approximate location permission for this feature.
+The weather feature can estimate a coarse location from your public IP address using ipwho.is (with ip-api.com as a fallback), then request weather information from Open-Meteo using approximate coordinates. You may instead choose a city manually. Manual city and coordinates may be synchronized to your Liquid account when account sync is enabled. The app does not request Android precise or approximate location permission for this feature.
 
 ### Local media and app data
 The app may access audio files you select or make available through Android media permissions for local playback. Local media files are not uploaded to Liquid's account backend by the synchronization feature. Other local settings and cached content may remain on your device after you delete your Liquid account.
