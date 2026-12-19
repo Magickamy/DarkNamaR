@@ -61,6 +61,13 @@ fun PlayHomeScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     val isTv = remember(context) { DeviceUtils.isTv(context) }
     var connected by remember { mutableStateOf(GoogleAuth.hasYouTube(context)) }
+    var deviceCode by remember { mutableStateOf<GoogleDeviceCode?>(null) }
+    var connecting by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var popular by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
+    var subscriptions by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
+    var bannerSource by remember { mutableStateOf(HomeSettings.bannerSource(context)) }
+    var showProfile by remember { mutableStateOf(false) }
     val mobileYouTubeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -71,19 +78,14 @@ fun PlayHomeScreen(navController: NavController) {
             GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
             connected = true
             status = null
+            connecting = false
         } else {
             connected = GoogleAuth.hasYouTube(context)
             status = result.data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ERROR)
                 ?: "YouTube authorization was not completed."
+            connecting = false
         }
     }
-    var deviceCode by remember { mutableStateOf<GoogleDeviceCode?>(null) }
-    var connecting by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var popular by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
-    var subscriptions by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
-    var bannerSource by remember { mutableStateOf(HomeSettings.bannerSource(context)) }
-    var showProfile by remember { mutableStateOf(false) }
     val featuredVideos = if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS)
         subscriptions else popular
 
@@ -157,7 +159,6 @@ fun PlayHomeScreen(navController: NavController) {
                                             context, listOf("https://www.googleapis.com/auth/youtube.readonly")
                                         )
                                     )
-                                    connecting = false
                                 }
                             }
                         ) { Text(if (connecting) "Connecting…" else "Connect YouTube account") }
