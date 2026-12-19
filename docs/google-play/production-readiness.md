@@ -16,11 +16,13 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] Account-scoped synchronization uses the existing Cloudflare Worker and D1 database.
 - [x] Backend has an authenticated `DELETE /v1/me` route.
 - [x] Client-side account deletion and server-side personal-data purge are implemented in this branch.
+- [x] Play home exposes the account/profile dialog with sign-in, sync status, device management and in-app account deletion.
+- [x] Play About screen links to the public privacy policy and external account-deletion request page.
 - [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content in the `full` flavor.
 - [x] The Play flavor removes the Home-key AccessibilityService and the related video-player activity from its merged manifest.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
-- [ ] Confirm the public privacy policy URL and monitored support email.
-- [ ] Publish an external account deletion request page. The in-app delete path alone is insufficient for Play listing compliance.
+- [ ] Confirm the privacy policy URL and verify that the support mailbox (magickamy@gmail.com) is actively monitored. Public policy: https://liqueed.magickamy.ir/privacy.html.
+- [x] Publish an external account deletion request page: https://liqueed.magickamy.ir/account-deletion.html. Requests are submitted by email and require manual identity verification and processing.
 - [ ] Review app behavior on a clean Android phone and Android TV install.
 
 ## Data Safety inventory — verify against final release build
@@ -30,8 +32,9 @@ Known data handled by the code:
 - Device or other IDs: app-generated device ID, device model/name, platform and session metadata.
 - App activity: favorites, favorite groups, playback position/duration/completion, watched episodes.
 - App information and settings: selected theme, player/subtitle/font/home settings, profile display name, manual weather city and coordinates.
-- Optional YouTube: read-only subscription/video requests; credentials and cache remain on device.
-- Approximate location: coarse IP-based location lookup for weather; manual city selection is also supported.
+- Optional YouTube: read-only subscription/video requests; credentials and API metadata/history remain on device for up to 29 days, then expire or are cleared on disconnect. Thumbnail images are loaded without persistent app image caching.
+- Approximate location: coarse IP-based location lookup for weather through ipwho.is (with ip-api.com fallback); manual city selection is also supported.
+- Google profile information: account subject, email, display name and profile image URL; profile details are stored locally, while verified email/name are also used by the Liquid account backend.
 - Local audio: Android media access for local playback; local media is not uploaded by account sync.
 
 Do not submit this inventory unchanged without checking the final dependency manifest, network behavior, SDK disclosures, and actual production configuration. Confirm whether any third-party SDK or service collects diagnostics, crash data, analytics, or other identifiers.
