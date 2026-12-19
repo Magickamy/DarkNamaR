@@ -503,6 +503,9 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                             if (!granted.contains("https://www.googleapis.com/auth/youtube.readonly")) {
                                 error("YouTube read permission was not granted.")
                             }
+                            val profile = GoogleAuth.mobileProfile(token)
+                                ?: error("Google did not return your profile.")
+                            ProfileStore.saveGoogle(context, profile)
                             GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
                             message = context.getString(R.string.profile_youtube_connected)
                         }
@@ -600,7 +603,7 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
             message = null
             mobileAuthPurpose = "youtube"
             mobileAuthLauncher.launch(GoogleAuthorizationActivity.createIntent(
-                context, listOf("https://www.googleapis.com/auth/youtube.readonly")
+                context, listOf("openid", "email", "profile", "https://www.googleapis.com/auth/youtube.readonly")
             ))
             return
         }
