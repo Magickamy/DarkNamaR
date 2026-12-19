@@ -36,6 +36,7 @@ Known data handled by the code:
 - Approximate location: coarse IP-based location lookup for weather through ipwho.is (with ip-api.com fallback); manual city selection is also supported.
 - Google profile information: account subject, email, display name and profile image URL; profile details are stored locally, while verified email/name are also used by the Liquid account backend.
 - Local audio: Android media access for local playback; local media is not uploaded by account sync.
+- Podcast and audiobook data: search terms go to Apple iTunes Search and audiobook discovery to LibriVox; feed refreshes and episode playback/downloads contact the feed publisher or media host. Podcast subscriptions, feed/episode metadata, listening progress, history and recommendation signals remain in the local podcast database and are not sent to Liquid account sync.
 
 Do not submit this inventory unchanged without checking the final dependency manifest, network behavior, SDK disclosures, and actual production configuration. Confirm whether any third-party SDK or service collects diagnostics, crash data, analytics, or other identifiers.
 
