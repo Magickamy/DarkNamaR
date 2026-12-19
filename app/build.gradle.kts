@@ -67,8 +67,6 @@ android {
         // Supplied by the build environment (GitHub Actions secrets); empty disables sign-in.
         buildConfigField("String", "GOOGLE_CLIENT_ID",
             "\"${System.getenv("GOOGLE_CLIENT_ID") ?: ""}\"")
-        buildConfigField("String", "GOOGLE_CLIENT_SECRET",
-            "\"${System.getenv("GOOGLE_CLIENT_SECRET") ?: ""}\"")
     }
     
     buildFeatures {
