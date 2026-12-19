@@ -1,6 +1,5 @@
 package com.magickamy.liquid.utils
 
-import android.accounts.Account
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.getValue
@@ -193,12 +192,9 @@ object GoogleAuth {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!DeviceUtils.isTv(context)) {
             if (prefs.getBoolean(ANDROID_YOUTUBE_GRANTED_KEY, false)) {
-                val email = ProfileStore.googleEmail(context)
-                if (email.isBlank()) return@withContext false
                 try {
                     Identity.getAuthorizationClient(context).revokeAccess(
                         RevokeAccessRequest.builder()
-                            .setAccount(Account(email, "com.google"))
                             .setScopes(listOf(Scope(YOUTUBE_SCOPE)))
                             .build()
                     ).awaitResult()
