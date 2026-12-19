@@ -7,6 +7,9 @@ on:
         description: "Google Play version name"
         required: true
         default: "5.1.1"
+  push:
+    branches:
+      - production/play-aab-release
 
 permissions:
   contents: read
@@ -15,6 +18,8 @@ jobs:
   build-play-aab:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      APP_VERSION_NAME: ${{ github.event.inputs.version_name || '5.1.1' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,17 +57,17 @@ jobs:
           test -s app/keystore.jks
           keytool -list -keystore app/keystore.jks -storepass "$KEY_STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           {
-            printf 'storePassword=%s\n' "$KEY_STORE_PASSWORD"
-            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
-            printf 'keyAlias=%s\n' "$KEY_ALIAS"
-            printf 'storeFile=keystore.jks\n'
+            printf 'storePassword=%s\\n' "$KEY_STORE_PASSWORD"
+            printf 'keyPassword=%s\\n' "$KEY_PASSWORD"
+            printf 'keyAlias=%s\\n' "$KEY_ALIAS"
+            printf 'storeFile=keystore.jks\\n'
           } > key.properties
 
       - name: Build signed Play AAB
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-        run: ./gradlew :app:bundlePlayRelease --stacktrace -x lint -PappVersionName="${{ inputs.version_name }}"
+        run: ./gradlew :app:bundlePlayRelease --stacktrace -x lint -PappVersionName="$APP_VERSION_NAME"
 
       - name: Verify AAB output
         run: test -s app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -70,7 +75,7 @@ jobs:
       - name: Upload private Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: liquid-google-play-${{ inputs.version_name }}-${{ github.sha }}
+          name: liquid-google-play-${{ github.event.inputs.version_name || '5.1.1' }}-${{ github.sha }}
           path: app/build/outputs/bundle/playRelease/app-play-release.aab
           if-no-files-found: error
           retention-days: 7
