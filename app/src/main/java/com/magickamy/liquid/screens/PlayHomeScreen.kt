@@ -129,13 +129,25 @@ fun PlayHomeScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.error)
                         }
                     } else {
-                        OutlinedButton(onClick = {
-                            GoogleAuth.disconnectYouTube(context)
-                            YouTubeFeed.clearLocalData(context)
-                            connected = false
-                            popular = emptyList()
-                            subscriptions = emptyList()
-                        }) { Text("Disconnect YouTube") }
+                        OutlinedButton(
+                            enabled = !connecting,
+                            onClick = {
+                                scope.launch {
+                                    connecting = true
+                                    status = null
+                                    val revoked = GoogleAuth.disconnectYouTube(context)
+                                    if (revoked) {
+                                        YouTubeFeed.clearLocalData(context)
+                                        connected = false
+                                        popular = emptyList()
+                                        subscriptions = emptyList()
+                                    } else {
+                                        status = "Could not revoke YouTube access. Check your connection and try again, or revoke Liquid in your Google Account security settings."
+                                    }
+                                    connecting = false
+                                }
+                            }
+                        ) { Text(if (connecting) "Disconnecting…" else "Disconnect YouTube") }
                     }
                     status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
