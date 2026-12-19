@@ -67,5 +67,5 @@ Do not submit this inventory unchanged without checking the final dependency man
 
 - Google Cloud OAuth brand/domain verification and scope submission.
 - Google Play Console declarations, store listing, app upload and production submission.
-- Public hosting of the privacy policy and deletion request page until the owner confirms the final website URL and support email.
+- Merge and deploy the latest bilingual privacy/deletion-page corrections from LANDING PR #2; the currently live pages need the final provider, YouTube revocation, and backup-retention disclosures.
 - Production Cloudflare Worker deployment; the current Worker deployment must be reviewed and then explicitly deployed after the tested code is ready.
