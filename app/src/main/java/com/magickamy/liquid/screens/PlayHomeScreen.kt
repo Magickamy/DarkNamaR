@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.magickamy.liquid.navigation.AppScreens
 import com.magickamy.liquid.utils.GoogleAuth
 import com.magickamy.liquid.utils.HomeSettings
@@ -176,7 +178,7 @@ fun PlayHomeScreen(navController: NavController) {
                 val featured = featuredVideos.first()
                 Card(Modifier.fillMaxWidth().clickable { YouTubeFeed.open(context, featured) }) {
                     Column {
-                        AsyncImage(model = featured.thumbnail, contentDescription = null,
+                        AsyncImage(model = uncachedYouTubeThumbnail(featured.thumbnail), contentDescription = null,
                             modifier = Modifier.fillMaxWidth().height(190.dp), contentScale = ContentScale.Crop)
                         Column(Modifier.padding(16.dp)) {
                             Text("Popular on YouTube", style = MaterialTheme.typography.labelLarge,
@@ -232,6 +234,18 @@ fun PlayHomeScreen(navController: NavController) {
 }
 
 @Composable
+private fun uncachedYouTubeThumbnail(url: String): ImageRequest {
+    val context = LocalContext.current
+    return remember(url) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .build()
+    }
+}
+
+@Composable
 private fun YouTubeVideoRow(
     title: String,
     videos: List<YouTubeVideo>,
@@ -246,7 +260,7 @@ private fun YouTubeVideoRow(
                         .clickable { onOpen(video) }
                 ) {
                     Column {
-                        AsyncImage(model = video.thumbnail, contentDescription = null,
+                        AsyncImage(model = uncachedYouTubeThumbnail(video.thumbnail), contentDescription = null,
                             modifier = Modifier.fillMaxWidth().height(124.dp), contentScale = ContentScale.Crop)
                         Column(Modifier.padding(10.dp)) {
                             Text(video.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
