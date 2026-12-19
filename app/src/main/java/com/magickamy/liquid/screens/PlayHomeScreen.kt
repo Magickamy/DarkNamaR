@@ -27,6 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +45,9 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.magickamy.liquid.auth.GoogleAuthorizationActivity
 import com.magickamy.liquid.navigation.AppScreens
+import com.magickamy.liquid.utils.DeviceUtils
 import com.magickamy.liquid.utils.GoogleAuth
 import com.magickamy.liquid.utils.HomeSettings
 import com.magickamy.liquid.utils.GoogleDeviceCode
@@ -55,7 +59,24 @@ import kotlinx.coroutines.launch
 fun PlayHomeScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isTv = remember(context) { DeviceUtils.isTv(context) }
     var connected by remember { mutableStateOf(GoogleAuth.hasYouTube(context)) }
+    val mobileYouTubeLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val token = result.data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ACCESS_TOKEN)
+        val granted = result.data?.getStringArrayExtra(GoogleAuthorizationActivity.EXTRA_GRANTED_SCOPES)?.toSet().orEmpty()
+        if (result.resultCode == android.app.Activity.RESULT_OK && !token.isNullOrBlank() &&
+            granted.contains("https://www.googleapis.com/auth/youtube.readonly")) {
+            GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
+            connected = true
+            status = null
+        } else {
+            connected = GoogleAuth.hasYouTube(context)
+            status = result.data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ERROR)
+                ?: "YouTube authorization was not completed."
+        }
+    }
     var deviceCode by remember { mutableStateOf<GoogleDeviceCode?>(null) }
     var connecting by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -117,16 +138,26 @@ fun PlayHomeScreen(navController: NavController) {
                         Button(
                             enabled = GoogleAuth.isConfigured && !connecting,
                             onClick = {
-                                scope.launch {
-                                    connecting = true
-                                    status = null
-                                    try {
-                                        deviceCode = GoogleAuth.requestYouTubeCode()
-                                    } catch (e: Exception) {
-                                        status = e.message ?: "Could not start YouTube authorization."
-                                    } finally {
-                                        connecting = false
+                                status = null
+                                if (isTv) {
+                                    scope.launch {
+                                        connecting = true
+                                        try {
+                                            deviceCode = GoogleAuth.requestYouTubeCode()
+                                        } catch (e: Exception) {
+                                            status = e.message ?: "Could not start YouTube authorization."
+                                        } finally {
+                                            connecting = false
+                                        }
                                     }
+                                } else {
+                                    connecting = true
+                                    mobileYouTubeLauncher.launch(
+                                        GoogleAuthorizationActivity.createIntent(
+                                            context, listOf("https://www.googleapis.com/auth/youtube.readonly")
+                                        )
+                                    )
+                                    connecting = false
                                 }
                             }
                         ) { Text(if (connecting) "Connecting…" else "Connect YouTube account") }
