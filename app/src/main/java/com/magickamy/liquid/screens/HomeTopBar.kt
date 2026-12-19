@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 import com.magickamy.liquid.utils.DeviceUtils
 import com.magickamy.liquid.utils.GeminiLauncher
 import com.magickamy.liquid.utils.GoogleAuth
+import com.magickamy.liquid.utils.YouTubeFeed
 import com.magickamy.liquid.utils.GoogleDeviceCode
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -688,9 +689,12 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     job = scope.launch {
                         message = null
                         try {
-                            if (GoogleAuth.hasYouTube(context) && !GoogleAuth.disconnectYouTube(context)) {
-                                message = "Could not revoke YouTube access. Revoke Liquid from Google Account security settings, then try again."
-                                return@launch
+                            if (GoogleAuth.hasYouTube(context)) {
+                                if (!GoogleAuth.disconnectYouTube(context)) {
+                                    message = "Could not revoke YouTube access. Revoke Liquid from Google Account security settings, then try again."
+                                    return@launch
+                                }
+                                YouTubeFeed.clearLocalData(context)
                             }
                             if (platformSignedIn) PlatformAccount.signOut(context)
                             ProfileStore.signOutGoogle(context)
@@ -771,6 +775,13 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                             connecting = true
                             message = null
                             try {
+                                if (GoogleAuth.hasYouTube(context)) {
+                                    if (!GoogleAuth.disconnectYouTube(context)) {
+                                        message = "Could not revoke YouTube access. Revoke Liquid from Google Account security settings, then try again."
+                                        return@launch
+                                    }
+                                    YouTubeFeed.clearLocalData(context)
+                                }
                                 PlatformAccount.deleteAccount(context)
                                 ProfileStore.signOutGoogle(context)
                                 onChanged()
