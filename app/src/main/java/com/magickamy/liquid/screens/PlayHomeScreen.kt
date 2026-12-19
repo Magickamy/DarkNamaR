@@ -205,7 +205,21 @@ fun PlayHomeScreen(navController: NavController) {
     }
 
     if (showProfile) {
-        ProfileDialog(onChanged = {}, onDismiss = { showProfile = false })
+        ProfileDialog(
+            onChanged = {
+                connected = GoogleAuth.hasYouTube(context)
+                if (connected) {
+                    scope.launch {
+                        popular = YouTubeFeed.trending(context)
+                        subscriptions = YouTubeFeed.subscriptions(context)
+                    }
+                } else {
+                    popular = emptyList()
+                    subscriptions = emptyList()
+                }
+            },
+            onDismiss = { showProfile = false }
+        )
     }
 
     deviceCode?.let { code ->
