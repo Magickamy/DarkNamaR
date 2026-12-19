@@ -138,7 +138,7 @@ fun PlayHomeScreen(navController: NavController) {
                     )
                     if (!connected) {
                         Button(
-                            enabled = GoogleAuth.isConfigured && !connecting,
+                            enabled = (!isTv || GoogleAuth.isConfigured) && !connecting,
                             onClick = {
                                 status = null
                                 if (isTv) {
@@ -162,7 +162,7 @@ fun PlayHomeScreen(navController: NavController) {
                                 }
                             }
                         ) { Text(if (connecting) "Connecting…" else "Connect YouTube account") }
-                        if (!GoogleAuth.isConfigured) {
+                        if (isTv && !GoogleAuth.isConfigured) {
                             Text("Google OAuth is not configured in this build.",
                                 color = MaterialTheme.colorScheme.error)
                         }
