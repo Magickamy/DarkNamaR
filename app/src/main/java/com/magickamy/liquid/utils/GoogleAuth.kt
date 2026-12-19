@@ -33,8 +33,7 @@ data class GoogleDeviceCode(
     val userCode: String,
     val verificationUrl: String,
     val expiresInSeconds: Int,
-    val intervalSeconds: Int,
-    val clientSecret: String
+    val intervalSeconds: Int
 )
 
 /** Google device authorization for Android TV and limited-input devices. */
@@ -53,7 +52,6 @@ object GoogleAuth {
     private const val BASE_SCOPES_KEY = "base_scopes"
     private const val YOUTUBE_SCOPES_KEY = "youtube_scopes"
     private const val ANDROID_YOUTUBE_GRANTED_KEY = "android_youtube_granted"
-    private const val CLIENT_SECRET_KEY = "device_client_secret"
     private const val LEGACY_SCOPES_KEY = "scopes"
 
     @Volatile private var cachedBaseToken: String? = null
@@ -67,7 +65,7 @@ object GoogleAuth {
         .build()
 
     val isConfigured: Boolean
-        get() = BuildConfig.GOOGLE_CLIENT_ID.isNotBlank()
+        get() = BuildConfig.GOOGLE_CLIENT_ID.isNotBlank() && BuildConfig.GOOGLE_CLIENT_SECRET.isNotBlank()
 
     /** Basic account sign-in never asks for YouTube or other API permissions. */
     suspend fun requestCode(): GoogleDeviceCode = requestCode(BASIC_SCOPES)
@@ -87,9 +85,7 @@ object GoogleAuth {
             userCode = json.getString("user_code"),
             verificationUrl = json.optString("verification_url", "https://www.google.com/device"),
             expiresInSeconds = json.optInt("expires_in", 900),
-            intervalSeconds = json.optInt("interval", 5).coerceAtLeast(3),
-            clientSecret = json.optString("client_secret").takeIf { it.isNotBlank() }
-                ?: error("Google did not return the device client credential.")
+            intervalSeconds = json.optInt("interval", 5).coerceAtLeast(3)
         )
     }
 
@@ -110,7 +106,7 @@ object GoogleAuth {
                 try {
                     val body = FormBody.Builder()
                         .add("client_id", BuildConfig.GOOGLE_CLIENT_ID)
-                        .add("client_secret", code.clientSecret)
+                        .add("client_secret", BuildConfig.GOOGLE_CLIENT_SECRET)
                         .add("device_code", code.deviceCode)
                         .add("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
                         .build()
@@ -144,8 +140,6 @@ object GoogleAuth {
         val profile = withContext(Dispatchers.IO) { fetchProfile(token.accessToken) } ?: return null
         migrateLegacyYouTubeGrant(context)
         if (token.refreshToken.isNotBlank()) TokenStore.save(context, BASE_REFRESH_KEY, token.refreshToken)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(CLIENT_SECRET_KEY, code.clientSecret).apply()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(BASE_SCOPES_KEY, token.scopes)
             .remove(LEGACY_SCOPES_KEY)
@@ -295,8 +289,7 @@ object GoogleAuth {
         return try {
             val body = FormBody.Builder()
                 .add("client_id", BuildConfig.GOOGLE_CLIENT_ID)
-                .add("client_secret", context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .getString(CLIENT_SECRET_KEY, "") ?: "")
+                .add("client_secret", BuildConfig.GOOGLE_CLIENT_SECRET)
                 .add("refresh_token", refresh)
                 .add("grant_type", "refresh_token")
                 .build()
