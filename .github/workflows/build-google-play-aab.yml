@@ -63,6 +63,7 @@ jobs:
       - name: Build signed Play AAB
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: ./gradlew :app:bundlePlayRelease --stacktrace -x lint -PappVersionName="$APP_VERSION_NAME"
 
       - name: Verify AAB output
