@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -13,12 +15,13 @@ import com.google.android.gms.common.api.Scope
  * Access tokens are returned only to the calling app process and are never persisted here.
  */
 class GoogleAuthorizationActivity : ComponentActivity() {
+    private lateinit var authorizationLauncher: androidx.activity.result.ActivityResultLauncher<IntentSenderRequest>
+
     companion object {
         const val EXTRA_SCOPES = "google_auth_scopes"
         const val EXTRA_ACCESS_TOKEN = "google_auth_access_token"
         const val EXTRA_GRANTED_SCOPES = "google_auth_granted_scopes"
         const val EXTRA_ERROR = "google_auth_error"
-        private const val REQUEST_AUTHORIZATION = 7401
 
         fun createIntent(context: Context, scopes: List<String>): Intent =
             Intent(context, GoogleAuthorizationActivity::class.java)
@@ -27,6 +30,22 @@ class GoogleAuthorizationActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        authorizationLauncher = registerForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult()
+        ) { activityResult ->
+            val data = activityResult.data
+            if (activityResult.resultCode != RESULT_OK || data == null) {
+                finishWithError("Google authorization was cancelled.")
+            } else {
+                try {
+                    val result = Identity.getAuthorizationClient(this)
+                        .getAuthorizationResultFromIntent(data)
+                    finishWithResult(result.accessToken, result.grantedScopes)
+                } catch (error: Exception) {
+                    finishWithError(error.message ?: "Google authorization failed.")
+                }
+            }
+        }
         if (savedInstanceState != null) return
 
         val scopes = intent.getStringArrayExtra(EXTRA_SCOPES)
@@ -49,13 +68,8 @@ class GoogleAuthorizationActivity : ComponentActivity() {
                         finishWithError("Google authorization requires a resolution, but none was returned.")
                     } else {
                         try {
-                            startIntentSenderForResult(
-                                pending.intentSender,
-                                REQUEST_AUTHORIZATION,
-                                null,
-                                0,
-                                0,
-                                0
+                            authorizationLauncher.launch(
+                                IntentSenderRequest.Builder(pending.intentSender).build()
                             )
                         } catch (e: Exception) {
                             finishWithError(e.message ?: "Could not open Google authorization.")
@@ -68,23 +82,6 @@ class GoogleAuthorizationActivity : ComponentActivity() {
             .addOnFailureListener { error ->
                 finishWithError(error.message ?: "Google authorization failed.")
             }
-    }
-
-    @Deprecated("Google Play services returns the authorization result through this activity result.")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_AUTHORIZATION) return
-        if (resultCode != RESULT_OK || data == null) {
-            finishWithError("Google authorization was cancelled.")
-            return
-        }
-        try {
-            val result = Identity.getAuthorizationClient(this)
-                .getAuthorizationResultFromIntent(data)
-            finishWithResult(result.accessToken, result.grantedScopes)
-        } catch (error: Exception) {
-            finishWithError(error.message ?: "Google authorization failed.")
-        }
     }
 
     private fun finishWithResult(accessToken: String?, scopes: List<String>?) {
