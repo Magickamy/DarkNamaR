@@ -62,6 +62,7 @@ fun PlayHomeScreen(navController: NavController) {
     var popular by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
     var subscriptions by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
     var bannerSource by remember { mutableStateOf(HomeSettings.bannerSource(context)) }
+    var showProfile by remember { mutableStateOf(false) }
     val featuredVideos = if (bannerSource == HomeSettings.BannerSource.YOUTUBE_SUBSCRIPTIONS)
         subscriptions else popular
 
@@ -96,6 +97,9 @@ fun PlayHomeScreen(navController: NavController) {
                         androidx.compose.material3.Icon(Icons.Default.Settings, contentDescription = null)
                         Text(" Settings")
                     }
+                }
+                OutlinedButton(onClick = { showProfile = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Account & Sync")
                 }
             }
         }
@@ -198,6 +202,10 @@ fun PlayHomeScreen(navController: NavController) {
         if (connected && popular.isEmpty() && subscriptions.isEmpty()) {
             item { Text("No YouTube videos are available right now. Check your connection or refresh later.") }
         }
+    }
+
+    if (showProfile) {
+        ProfileDialog(onChanged = {}, onDismiss = { showProfile = false })
     }
 
     deviceCode?.let { code ->
