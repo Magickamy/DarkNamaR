@@ -11,8 +11,9 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] GitHub Release workflow produces only the signed `full` APK.
 - [x] Separate manual workflow builds a signed `play` AAB and stores it only as a private GitHub Actions artifact; it does not create a GitHub Release.
 - [x] Android application ID is `com.magickamy.liquid`.
-- [x] Google sign-in requests only `openid email profile`.
-- [x] YouTube authorization is separate and requests `youtube.readonly` only after user action.
+- [x] Android phones/tablets use Google Play services `AuthorizationClient`; Android TV retains the TV Device Authorization Flow.
+- [x] Base sign-in requests `openid email profile`; YouTube `youtube.readonly` is requested separately after explicit user action.
+- [ ] Create/register Android OAuth clients for `com.magickamy.liquid` with debug and Play App Signing SHA-1 fingerprints.
 - [x] Account-scoped synchronization uses the existing Cloudflare Worker and D1 database.
 - [x] Backend has an authenticated `DELETE /v1/me` route.
 - [x] Client-side account deletion and server-side personal-data purge are implemented in this branch.
@@ -45,7 +46,9 @@ Do not submit this inventory unchanged without checking the final dependency man
 
 1. Confirm the production project and OAuth brand are owned by the developer.
 2. Verify every domain used by the home page, privacy policy, terms, and authorized origins/redirects in Search Console.
-3. Set the OAuth audience to External and publish the app to Production.
+3. Keep the OAuth audience External. Move Testing to Production only after platform clients and required verification evidence are ready.
+4. Create an Android OAuth client for package `com.magickamy.liquid` and register the debug and Google Play App Signing SHA-1 fingerprints. Keep the existing TV and Limited Input client for Android TV.
+5. Do not expose or request the TV client secret for the Android AuthorizationClient flow.
 4. Remove the obsolete `drive.file` scope from Data Access.
 5. Keep `openid`, `email`, and `profile`; add `youtube.readonly` only for the optional YouTube feature.
 6. Submit YouTube scope verification if Google classifies it as sensitive for this project. Include a short screen recording showing the separate user-initiated YouTube connection and read-only feature.
