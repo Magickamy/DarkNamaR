@@ -1,5 +1,7 @@
 package com.magickamy.liquid.screens
 
+import com.magickamy.liquid.BuildConfig
+
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -445,7 +447,7 @@ private fun NotificationsDialog(updateVersion: String?, onOpenUpdate: () -> Unit
 }
 
 @Composable
-private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
+fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val signedIn = remember(tick) { ProfileStore.isGoogleSignedIn(context) }
@@ -594,7 +596,7 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     }
                 }
             }
-            if (isTv) {
+            if (isTv && !BuildConfig.IS_PLAY) {
                 TextButton(onClick = { showHomeDisclosure = true }) {
                     Text(stringResource(R.string.home_button_setup))
                 }
@@ -686,15 +688,18 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     job = scope.launch {
                         message = null
                         try {
+                            if (GoogleAuth.hasYouTube(context) && !GoogleAuth.disconnectYouTube(context)) {
+                                message = "Could not revoke YouTube access. Revoke Liquid from Google Account security settings, then try again."
+                                return@launch
+                            }
                             if (platformSignedIn) PlatformAccount.signOut(context)
+                            ProfileStore.signOutGoogle(context)
+                            onChanged()
+                            tick++
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             message = e.message ?: context.getString(R.string.profile_google_failed)
-                        } finally {
-                            ProfileStore.signOutGoogle(context)
-                            onChanged()
-                            tick++
                         }
                     }
                 }) { Text(stringResource(R.string.profile_google_signout)) }
@@ -726,7 +731,7 @@ private fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     Text(stringResource(R.string.profile_delete_account), color = Color(0xFFFF8A80))
                 }
             }
-            if (isTv) {
+            if (isTv && !BuildConfig.IS_PLAY) {
                 TextButton(onClick = { showHomeDisclosure = true }) {
                     Text(stringResource(R.string.home_button_setup))
                 }
