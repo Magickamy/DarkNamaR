@@ -174,19 +174,47 @@ object GoogleAuth {
         return dedicated || legacy
     }
 
-    /** Revoke only the optional YouTube grant; keep the Liquid/Google account session intact. */
-    fun disconnectYouTube(context: Context) {
+    /** Revoke the optional YouTube grant at Google before removing its local credentials. */
+    suspend fun disconnectYouTube(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val legacyScopes = prefs.getString(LEGACY_SCOPES_KEY, "") ?: ""
+        val dedicatedRefresh = TokenStore.load(context, YOUTUBE_REFRESH_KEY)
+        val legacyCombinedGrant = dedicatedRefresh == null && legacyScopes.split(' ').contains(YOUTUBE_SCOPE)
+        val refreshToken = dedicatedRefresh ?: if (legacyCombinedGrant) {
+            TokenStore.load(context, BASE_REFRESH_KEY)
+        } else null
+
+        if (refreshToken != null) {
+            val revokeBody = FormBody.Builder().add("token", refreshToken).build()
+            val request = Request.Builder()
+                .url("https://oauth2.googleapis.com/revoke")
+                .post(revokeBody)
+                .build()
+            val revoked = try {
+                client.newCall(request).execute().use { it.isSuccessful }
+            } catch (_: Exception) {
+                false
+            }
+            if (!revoked) return@withContext false
+        }
+
         cachedYouTubeToken = null
         cachedYouTubeTokenExpiry = 0L
         TokenStore.clear(context, YOUTUBE_REFRESH_KEY)
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val legacyScopes = prefs.getString(LEGACY_SCOPES_KEY, "") ?: ""
-        prefs.edit()
-            .remove(YOUTUBE_SCOPES_KEY)
+        val editor = prefs.edit().remove(YOUTUBE_SCOPES_KEY)
             .putString(LEGACY_SCOPES_KEY,
                 legacyScopes.split(' ').filter { it != YOUTUBE_SCOPE }.joinToString(" "))
-            .apply()
+        if (legacyCombinedGrant) {
+            // The old release used one refresh token for both scopes. Revoking it also
+            // revokes basic Google sign-in, so remove that local grant as well.
+            TokenStore.clear(context, BASE_REFRESH_KEY)
+            editor.remove(BASE_SCOPES_KEY).remove(LEGACY_SCOPES_KEY)
+            cachedBaseToken = null
+            cachedBaseTokenExpiry = 0L
+        }
+        editor.apply()
         youtubeGrantVersion++
+        true
     }
 
     /** Base identity token used to establish the Liquid account session. */
