@@ -78,6 +78,12 @@ object YouTubeFeed {
             OfflineCache.write(timestampKey, System.currentTimeMillis().toString())
             return fresh
         }
+        // A failed refresh can mean the user revoked YouTube access in Google Account settings.
+        // Do not continue showing Authorized Data after the grant has disappeared.
+        if (!GoogleAuth.hasYouTube(context)) {
+            clearLocalData(context)
+            return emptyList()
+        }
         val cachedAt = OfflineCache.read(timestampKey)?.toLongOrNull()
         if (cachedAt == null || System.currentTimeMillis() - cachedAt > MAX_PERSISTED_AGE_MS) {
             OfflineCache.delete(key)
