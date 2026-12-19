@@ -1,5 +1,6 @@
 package com.magickamy.liquid.auth
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,6 +19,10 @@ class GoogleAuthorizationActivity : ComponentActivity() {
         const val EXTRA_GRANTED_SCOPES = "google_auth_granted_scopes"
         const val EXTRA_ERROR = "google_auth_error"
         private const val REQUEST_AUTHORIZATION = 7401
+
+        fun createIntent(context: Context, scopes: List<String>): Intent =
+            Intent(context, GoogleAuthorizationActivity::class.java)
+                .putExtra(EXTRA_SCOPES, scopes.toTypedArray())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
