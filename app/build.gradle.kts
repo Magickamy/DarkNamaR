@@ -201,6 +201,7 @@ gradle.taskGraph.whenReady {
 dependencies {
 
     implementation(libs.androidx.core.ktx)
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
