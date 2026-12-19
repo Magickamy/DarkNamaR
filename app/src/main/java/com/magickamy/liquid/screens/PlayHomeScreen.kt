@@ -50,6 +50,7 @@ import com.magickamy.liquid.navigation.AppScreens
 import com.magickamy.liquid.utils.DeviceUtils
 import com.magickamy.liquid.utils.GoogleAuth
 import com.magickamy.liquid.utils.HomeSettings
+import com.magickamy.liquid.utils.ProfileStore
 import com.magickamy.liquid.utils.GoogleDeviceCode
 import com.magickamy.liquid.utils.YouTubeFeed
 import com.magickamy.liquid.utils.YouTubeVideo
@@ -75,10 +76,20 @@ fun PlayHomeScreen(navController: NavController) {
         val granted = result.data?.getStringArrayExtra(GoogleAuthorizationActivity.EXTRA_GRANTED_SCOPES)?.toSet().orEmpty()
         if (result.resultCode == android.app.Activity.RESULT_OK && !token.isNullOrBlank() &&
             granted.contains("https://www.googleapis.com/auth/youtube.readonly")) {
-            GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
-            connected = true
-            status = null
-            connecting = false
+            scope.launch {
+                try {
+                    val profile = GoogleAuth.mobileProfile(token)
+                        ?: error("Google did not return your profile.")
+                    ProfileStore.saveGoogle(context, profile)
+                    GoogleAuth.acceptMobileYouTubeAuthorization(context, token)
+                    connected = true
+                    status = null
+                } catch (e: Exception) {
+                    status = e.message ?: "YouTube authorization was not completed."
+                } finally {
+                    connecting = false
+                }
+            }
         } else {
             connected = GoogleAuth.hasYouTube(context)
             status = result.data?.getStringExtra(GoogleAuthorizationActivity.EXTRA_ERROR)
@@ -156,7 +167,7 @@ fun PlayHomeScreen(navController: NavController) {
                                     connecting = true
                                     mobileYouTubeLauncher.launch(
                                         GoogleAuthorizationActivity.createIntent(
-                                            context, listOf("https://www.googleapis.com/auth/youtube.readonly")
+                                            context, listOf("openid", "email", "profile", "https://www.googleapis.com/auth/youtube.readonly")
                                         )
                                     )
                                 }
