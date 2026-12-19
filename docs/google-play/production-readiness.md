@@ -21,6 +21,7 @@ This checklist is based on the current repository audit. Items marked **Console 
 - [x] TV Home-key AccessibilityService is narrowly scoped to key filtering and does not retrieve window content in the `full` flavor.
 - [x] The Play flavor removes the Home-key AccessibilityService and the related video-player activity from its merged manifest.
 - [ ] Verify all account deletion paths and server data purge with tests and a staging request.
+- [ ] Validate D1 Time Travel retention in the final privacy policy: deleted rows leave the active database immediately, but recovery history can retain prior records for up to 7 days (Workers Free) or 30 days (Workers Paid). Ensure restore procedures do not reintroduce deleted accounts.
 - [ ] Confirm the privacy policy URL and verify that the support mailbox (magickamy@gmail.com) is actively monitored. Public policy: https://liqueed.magickamy.ir/privacy.html.
 - [x] Publish an external account deletion request page: https://liqueed.magickamy.ir/account-deletion.html. Requests are submitted by email and require manual identity verification and processing.
 - [ ] Review app behavior on a clean Android phone and Android TV install.
