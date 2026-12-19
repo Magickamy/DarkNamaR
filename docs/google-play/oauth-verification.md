@@ -9,7 +9,7 @@ Do not reuse the TV client as the Android client. Google Play services identifie
 
 ## Current application scopes
 - Base sign-in: `openid email profile`.
-- Optional YouTube connection: `https://www.googleapis.com/auth/youtube.readonly`, requested only after the user chooses Connect YouTube.
+- Optional YouTube connection: `https://www.googleapis.com/auth/youtube.readonly`, requested only after the user chooses Connect YouTube. The mobile YouTube authorization also requests `openid email profile` so Liquid can identify the selected Google account for account-scoped revocation; the ordinary sign-in flow never requests YouTube access.
 - Drive scope: removed from the application implementation; remove the obsolete `drive.file` entry from the Cloud Console Data Access configuration.
 
 On Android, Google Play services manages the short-lived access-token cache and the app obtains a fresh access token through `AuthorizationClient`; Liquid does not store a Google refresh token for this flow. On Android TV, the device flow returns a refresh token which the app stores in its secure token store.
