@@ -34,7 +34,7 @@ Liquid sends account and synchronization requests to its Cloudflare Worker and D
 ## Data retention and deletion
 You can request deletion of your Liquid account from the profile screen in the app. Account deletion removes the account's synchronized entities, devices, sessions, identity association and account records from the Liquid backend. Local app files, locally cached media and locally stored settings may remain on your device; remove them by clearing app data or uninstalling the app. Google account permissions are separate from Liquid account deletion and can be reviewed or revoked in your Google Account security settings.
 
-For users who cannot access the app, an external account-deletion request page and support contact must be published before this policy is finalized. **[PUBLISHER: insert the verified account-deletion URL and support email here.]**
+For users who cannot access the app, an external account-deletion request page and support contact must be published before this policy is finalized. **External account-deletion page: https://liqueed.magickamy.ir/account-deletion.html. Support email: magickamy@gmail.com. Users may also revoke YouTube authorization at https://security.google.com/settings/security/permissions.**
 
 ## Security
 Data sent between the app and Liquid services is transmitted over HTTPS. Backend refresh tokens are stored as hashes. Access to account data is restricted by authenticated account sessions. No internet service can guarantee absolute security.
@@ -46,5 +46,5 @@ Liquid is not designed specifically for children and is not intended to knowingl
 We may update this policy when the app's data practices change. The published policy must identify the developer and provide a monitored support contact.
 
 **Developer:** Liquid  
-**Support email:** [PUBLISHER: add verified support email before publication]  
+**Support email:** magickamy@gmail.com  
 **Privacy policy URL:** [PUBLISHER: add final public URL before submitting to Google Play]
