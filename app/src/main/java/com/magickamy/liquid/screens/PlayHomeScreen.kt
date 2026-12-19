@@ -178,6 +178,11 @@ fun PlayHomeScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.error)
                         }
                     } else {
+                        Text(
+                            "Disconnecting revokes Liquid's Google authorization grants, not only YouTube. You may need to authorize Google features again.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         OutlinedButton(
                             enabled = !connecting,
                             onClick = {
