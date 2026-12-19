@@ -26,7 +26,8 @@ data class YouTubeVideo(
     val description: String = "",
     /** Set for videos from a SmartTube channel: the link and app that play it. */
     val intentUri: String = "",
-    val packageName: String = ""
+    val packageName: String = "",
+    val savedAt: Long = 0L
 )
 
 /**
@@ -168,9 +169,13 @@ object YouTubeFeed {
     fun recent(context: Context): List<YouTubeVideo> = try {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("recent", "[]") ?: "[]"
         val array = JSONArray(json)
-        (0 until array.length()).map {
+        val now = System.currentTimeMillis()
+        (0 until array.length()).mapNotNull {
             val o = array.getJSONObject(it)
-            YouTubeVideo(o.getString("id"), o.optString("title"), o.optString("channel"), o.optString("thumb"))
+            val savedAt = o.optLong("saved_at", 0L)
+            if (savedAt <= 0L || now - savedAt > MAX_PERSISTED_AGE_MS) return@mapNotNull null
+            YouTubeVideo(o.getString("id"), o.optString("title"), o.optString("channel"),
+                o.optString("thumb"), savedAt = savedAt)
         }
     } catch (_: Exception) {
         emptyList()
@@ -188,11 +193,12 @@ object YouTubeFeed {
     }
 
     private fun remember(context: Context, video: YouTubeVideo) {
-        val updated = (listOf(video) + recent(context).filter { it.id != video.id }).take(20)
+        val updated = (listOf(video.copy(savedAt = System.currentTimeMillis())) +
+            recent(context).filter { it.id != video.id }).take(20)
         val array = JSONArray()
         updated.forEach {
             array.put(JSONObject().put("id", it.id).put("title", it.title)
-                .put("channel", it.channel).put("thumb", it.thumbnail))
+                .put("channel", it.channel).put("thumb", it.thumbnail).put("saved_at", it.savedAt))
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("recent", array.toString()).apply()
     }
