@@ -659,7 +659,7 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                     Text(stringResource(if (youtubeAuthorized) R.string.profile_youtube_status_on else R.string.profile_youtube_status_off),
                         color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(1f))
                     if (!youtubeAuthorized) {
-                        TextButton(onClick = { startYouTubeAuthorization() }, enabled = !connecting) {
+                        TextButton(onClick = { startYouTubeAuthorization() }, enabled = !connecting && (!isTv || GoogleAuth.isConfigured)) {
                             Text(stringResource(if (connecting) R.string.profile_youtube_connecting else R.string.profile_youtube_connect))
                         }
                     }
@@ -748,7 +748,7 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
                 Text(it, color = if (platformSignedIn) Color(0xFFB9F6CA) else Color(0xFFFF8A80), fontSize = 13.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!platformSignedIn && GoogleAuth.isConfigured) {
+                if (!platformSignedIn && (!isTv || GoogleAuth.isConfigured)) {
                     Button(onClick = { startSignIn() }, enabled = !connecting) {
                         Text(stringResource(if (connecting) R.string.sync_status_loading else R.string.profile_account_connect))
                     }
@@ -792,7 +792,7 @@ fun ProfileDialog(onChanged: () -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = { job?.cancel(); code = null }) { Text(stringResource(R.string.cancel)) }
         } else {
             Text(stringResource(R.string.profile_hint), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
-            if (GoogleAuth.isConfigured) {
+            if (!isTv || GoogleAuth.isConfigured) {
                 Button(onClick = { startSignIn() }) { Text(stringResource(R.string.profile_google_signin)) }
             } else {
                 Text(stringResource(R.string.profile_google_not_configured), color = Color(0xFFFFB46B), fontSize = 13.sp)
